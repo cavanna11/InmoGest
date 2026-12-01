@@ -13,7 +13,7 @@ PRD §6 y §8: ningún usuario de una inmobiliaria puede ver, crear ni modificar
 - **RLS habilitada y forzada** (`force row level security`) en todas las tablas de `public`. Las políticas solo llaman a funciones del esquema `app` (no expuesto por la API): `is_member`, `is_owner`, `can_read`, `can_write`, `is_platform_admin`, `is_principal`, `organization_state`.
 - Esas funciones son `SECURITY DEFINER` con `search_path` vacío y su dueño tiene `BYPASSRLS`, lo que evita recursión entre políticas. Un test pgTAP verifica ambas cosas.
 - Permisos de tabla explícitos: `anon` solo lee documentos legales publicados; `authenticated` recibe solo las operaciones que alguna política permite; `jobs` y `rate_limits` son exclusivos de `service_role`. Los defaults de Supabase se revocan para tablas y funciones nuevas de `public`.
-- Reglas que no dependen de la pantalla viven en triggers: último dueño (IG003), límites de plan (IG001), plan y estado de cuenta solo modificables por C&C (IG004), claves `organization_id` / `user_id` inmutables.
+- Reglas que no dependen de la pantalla viven en triggers: último dueño (IG003), límites de plan (IG001), plan y estado de cuenta solo modificables por SEISE (IG004), claves `organization_id` / `user_id` inmutables.
 - Errores propios con SQLSTATE de clase `IG`, traducidos a español en `@inmogest/shared` (`translateDbError`).
 
 ## Alternativas consideradas

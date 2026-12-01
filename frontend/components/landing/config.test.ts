@@ -12,11 +12,11 @@ describe('demoHref', () => {
 });
 
 describe('landingLinks', () => {
-  it('la demo va al WhatsApp comercial aprobado por C&C, con el mensaje precargado', () => {
+  it('la demo va al WhatsApp comercial aprobado por SEISE, con el mensaje precargado', () => {
     const url = new URL(landingLinks.demo ?? '');
     expect(url.origin).toBe('https://wa.me');
     expect(url.pathname).toBe(`/${DEMO_WHATSAPP_NUMBER}`);
-    expect(DEMO_WHATSAPP_NUMBER).toBe('5492257529684');
+    expect(DEMO_WHATSAPP_NUMBER).toBe('5492257411353');
     expect(url.searchParams.get('text')).toContain('InmoPanel');
   });
 

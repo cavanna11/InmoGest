@@ -69,7 +69,7 @@ Trazabilidad de negocio, guardada en la base (`docs/DATABASE.md`):
 | Webhooks rechazados por secreto inválido en ráfaga | Alta | Posible intento de abuso; revisar origen. |
 | Más del 1% de mensajes fallidos en una hora | Alta | Revisar Evolution y las conexiones afectadas. |
 | Evolution caído o todas las instancias desconectadas | Alta | Revisar el VPS y Evolution. |
-| Un número pausado automáticamente | Media | Notificación al dueño de la inmobiliaria (PRD §6); C&C revisa si se repite. |
+| Un número pausado automáticamente | Media | Notificación al dueño de la inmobiliaria (PRD §6); SEISE revisa si se repite. |
 | Backup propio diario no generado | Media | Revisar la tarea de backup. |
 
-Los umbrales son iniciales y se ajustan con datos reales. Canal de alertas **[A CONFIRMAR: email, WhatsApp o Telegram de C&C]**.
+Los umbrales son iniciales y se ajustan con datos reales. Canal de alertas **[A CONFIRMAR: email, WhatsApp o Telegram de SEISE]**.

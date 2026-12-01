@@ -1,13 +1,13 @@
-# PRD — InmoPanel by C&C
+# PRD — InmoPanel by SEISE
 
-- **Producto:** InmoPanel, plataforma SaaS multi-tenant de gestión inmobiliaria desarrollada por C&C. Nombre comercial: **InmoPanel by C&C** (ver §11).
+- **Producto:** InmoPanel, plataforma SaaS multi-tenant de gestión inmobiliaria desarrollada por SEISE. Nombre comercial: **InmoPanel by SEISE** (ver §11).
 - **Estado:** borrador v0.4 — 02/11/2026 (v0.3 + identidad del producto). Lo marcado **[A CONFIRMAR]** necesita decisión del dueño.
 - **Alcance de este documento:** MVP (Fase 1) en detalle; fases siguientes en resumen.
 - **Mercado:** comercialmente, inmobiliarias y profesionales del sector de Latinoamérica. El **MVP se enfoca en Argentina** (monedas ARS/USD, teléfonos +549, cobro por transferencia, Ley 25.326); la adaptación a otros países es **[A CONFIRMAR]**.
 
 ## 1. Objetivo
 
-Que una inmobiliaria argentina chica o mediana pueda **registrarse sola, probar gratis y trabajar a diario** con sus clientes, propiedades y conversaciones de WhatsApp en un solo lugar, sin instalación ni asistencia de C&C.
+Que una inmobiliaria argentina chica o mediana pueda **registrarse sola, probar gratis y trabajar a diario** con sus clientes, propiedades y conversaciones de WhatsApp en un solo lugar, sin instalación ni asistencia de SEISE.
 
 Objetivos de negocio:
 
@@ -51,12 +51,12 @@ Objetivos iniciales para medir el producto. Se revisan con datos reales del pilo
 |---|---|---|
 | **Dueño** (owner, administrador de la inmobiliaria) | Titular o responsable de la inmobiliaria. Crea la cuenta. | Todo lo que puede un agente, más: configuración de la inmobiliaria y del embudo, usuarios y permisos, WhatsApp, unificar contactos, fusionar propiedades, importar datos, ver reportes. No puede cambiar su plan ni el estado de la cuenta. |
 | **Agente** | Vendedor / productor. | Ver, editar y gestionar **cualquier** contacto, conversación, propiedad, visita y tarea, sin importar a quién estén asignados (ver §6, Asignación y permisos de agentes). Reportar posibles duplicados. |
-| **Superadministrador principal** (dueño del sistema, C&C) | Titular de C&C. | Administrar la plataforma desde el panel de superadministrador: inmobiliarias, estados, planes y sus límites, límites globales de WhatsApp, activación de suscripciones. Ingresar a cualquier inmobiliaria con «Ingresar como» y operar sin restricciones (ver §6). |
+| **Superadministrador principal** (dueño del sistema, SEISE) | Titular de SEISE. | Administrar la plataforma desde el panel de superadministrador: inmobiliarias, estados, planes y sus límites, límites globales de WhatsApp, activación de suscripciones. Ingresar a cualquier inmobiliaria con «Ingresar como» y operar sin restricciones (ver §6). |
 | **Visitante / cliente final** | Persona que escribe por WhatsApp o abre la página pública de una propiedad. | No usa el sistema; interactúa por WhatsApp y ve páginas públicas de propiedades. |
 
 Roles reservados para más adelante (no en MVP): administrativo, supervisor.
 
-Otros usuarios de C&C con acceso al panel de superadministrador: **[A CONFIRMAR si existen y con qué permisos]**. «Ingresar como» es exclusivo del superadministrador principal.
+Otros usuarios de SEISE con acceso al panel de superadministrador: **[A CONFIRMAR si existen y con qué permisos]**. «Ingresar como» es exclusivo del superadministrador principal.
 
 Una persona puede pertenecer a más de una inmobiliaria con roles distintos y elegir en cuál trabaja.
 
@@ -79,7 +79,7 @@ Una persona puede pertenecer a más de una inmobiliaria con roles distintos y el
 3. Escanea el QR con el WhatsApp del número de la inmobiliaria.
 4. El sistema muestra el estado (conectado / desconectado / requiere volver a escanear) y avisa si se desconecta.
 5. Puede conectar tantos números como permita su plan (Inicial y Profesional: 1; Empresa: más de uno).
-6. Si quiere la API oficial de Meta, hay un botón "Solicitar API oficial" que genera un pedido a C&C.
+6. Si quiere la API oficial de Meta, hay un botón "Solicitar API oficial" que genera un pedido a SEISE.
 
 ### CU-04 — Llega un mensaje nuevo por WhatsApp
 1. Un número escribe a la inmobiliaria.
@@ -127,7 +127,7 @@ El dueño descarga una plantilla CSV, la completa (o adapta un export de su sist
 ### CU-13 — Activación de la suscripción
 1. Durante la prueba o al vencer, el dueño elige un plan y ve los datos para pagar por transferencia bancaria.
 2. Informa el pago desde el sistema.
-3. C&C verifica la transferencia y activa la suscripción desde el panel de superadministrador.
+3. SEISE verifica la transferencia y activa la suscripción desde el panel de superadministrador.
 
 ### CU-14 — Vencimiento y baja
 1. Si la prueba vence (o la suscripción no se renueva) sin pago activado, la cuenta pasa a **solo lectura durante 30 días** (comportamiento en §6).
@@ -182,11 +182,11 @@ Prioridad: **P0** imprescindible para el MVP · **P1** deseable en el MVP · **P
 | F-25 | Exportación de contactos y propiedades (CSV) | P0 |
 | F-26 | Planes Inicial, Profesional y Empresa con límites administrables y bloqueo al superarlos | P0 |
 | F-27 | Estados de cuenta: prueba, activa, solo lectura, bloqueada, eliminada | P0 |
-| F-28 | Informe de pago por transferencia y activación manual por C&C | P0 |
+| F-28 | Informe de pago por transferencia y activación manual por SEISE | P0 |
 | F-29 | Panel de superadministrador (inmobiliarias, estados, planes, límites de plan, límites globales de WhatsApp) | P0 |
 | F-30 | «Ingresar como» para el superadministrador principal | P0 |
 | F-31 | Cotización manual USD/ARS para matching entre monedas (desactivado por defecto) | P1 |
-| F-32 | Pedido de API oficial de WhatsApp (formulario a C&C) | P1 |
+| F-32 | Pedido de API oficial de WhatsApp (formulario a SEISE) | P1 |
 | F-33 | API o feed de propiedades para integrar con las webs propias de las inmobiliarias | P1 |
 | F-34 | Reporte de posibles contactos duplicados por agentes y unificación por el dueño | P0 |
 | F-35 | Recordatorios de agenda por WhatsApp con plantillas, anticipación y horarios configurables (planes Profesional y Empresa) | P1 |
@@ -230,7 +230,7 @@ F-33 no bloquea el lanzamiento del MVP. No se desarrollan integraciones particul
   - Se bloquean: respuestas desde el CRM, envíos automáticos, edición de contactos y propiedades, y modificación de búsquedas, etapas, agenda y demás información comercial.
   - El objetivo es no perder información durante el vencimiento o la suspensión.
 - En **bloqueada**: nadie de la inmobiliaria puede ingresar; los datos se conservan y se eliminan al cumplirse los 90 días.
-- Solo C&C cambia plan y estado de cuenta. La suscripción se activa manualmente tras verificar la transferencia bancaria.
+- Solo SEISE cambia plan y estado de cuenta. La suscripción se activa manualmente tras verificar la transferencia bancaria.
 
 ### «Ingresar como» (superadministrador principal)
 - Solo el superadministrador principal (dueño del sistema) tiene este acceso.
@@ -293,7 +293,7 @@ F-33 no bloquea el lanzamiento del MVP. No se desarrollan integraciones particul
 - El sistema **no** implementa mecanismos para engañar o evadir los controles antispam de WhatsApp.
 - Los mensajes enviados y recibidos quedan guardados en el CRM aunque el número se desconecte.
 - La cantidad de números conectados depende del plan.
-- API oficial de Meta: no se configura desde el sistema en el MVP; la inmobiliaria la solicita y C&C la gestiona. Sus costos por mensaje los paga la inmobiliaria según las tarifas vigentes de Meta.
+- API oficial de Meta: no se configura desde el sistema en el MVP; la inmobiliaria la solicita y SEISE la gestiona. Sus costos por mensaje los paga la inmobiliaria según las tarifas vigentes de Meta.
 
 ### Mensajes automáticos de WhatsApp
 Son automáticos los mensajes de las automatizaciones (F-20) y los recordatorios por WhatsApp (F-35). Las respuestas y envíos hechos por un agente desde el CRM son humanos y no cuentan para estos límites.
@@ -307,7 +307,7 @@ Son automáticos los mensajes de las automatizaciones (F-20) y los recordatorios
 | Separación entre envíos automáticos | 15 segundos |
 | Reintentos ante error | 2 |
 
-Estos valores son una política propia de C&C para reducir riesgos; **no** son límites oficiales de WhatsApp ni garantizan que el número no sea restringido.
+Estos valores son una política propia de SEISE para reducir riesgos; **no** son límites oficiales de WhatsApp ni garantizan que el número no sea restringido.
 
 Requisitos:
 - **Cola de mensajes:** todo mensaje automático entra a una cola y se envía respetando los límites; lo que no puede enviarse dentro del límite queda para la siguiente ventana permitida **[A CONFIRMAR: o se descarta pasado cierto tiempo]**.
@@ -337,7 +337,7 @@ Requisitos:
 
 - Web institucional completa de la inmobiliaria y dominios propios (Fase 3). Sí entra la página pública individual por propiedad (P0) y la API o feed para webs propias (P1).
 - Integraciones particulares con cada proveedor de webs inmobiliarias.
-- Cobro automático y facturación (Fase 2). En el MVP se cobra por transferencia y C&C activa manualmente.
+- Cobro automático y facturación (Fase 2). En el MVP se cobra por transferencia y SEISE activa manualmente.
 - API oficial de WhatsApp configurable desde el sistema (Fase 2).
 - Automatizaciones configurables por la inmobiliaria (Fase 2); en el MVP solo las predefinidas.
 - Bot con IA y descripciones con IA.
@@ -363,7 +363,7 @@ Objetivos medibles en condiciones normales de operación.
 En los tiempos que dependen del proveedor de WhatsApp (Evolution API / WhatsApp), la plataforma se compromete solo a su parte: la demora del proveedor se mide y registra, pero queda fuera del objetivo.
 
 ### Generales
-- Una inmobiliaria nueva puede registrarse, confirmar el email y entrar al panel sin intervención de C&C.
+- Una inmobiliaria nueva puede registrarse, confirmar el email y entrar al panel sin intervención de SEISE.
 - Un usuario de la inmobiliaria A no puede ver, crear ni modificar datos de la inmobiliaria B, ni siquiera manipulando pedidos al servidor (verificado con tests automáticos sobre la base de datos).
 - Toda la interfaz está en español rioplatense, con fechas DD/MM/AAAA y montos con su moneda.
 - Las pantallas principales funcionan en un celular de 360 px de ancho sin desplazamiento horizontal.
@@ -376,13 +376,13 @@ En los tiempos que dependen del proveedor de WhatsApp (Evolution API / WhatsApp)
 - **F-26:** en el plan Inicial no se pueden activar mensajes automáticos ni recordatorios por WhatsApp, ni desde la interfaz ni mediante pedidos al servidor.
 - **F-26/F-14:** en Inicial y Profesional no se puede conectar un segundo número; en Empresa se pueden conectar números hasta el máximo configurado.
 - **F-29:** un cambio de límites de un plan hecho desde el panel de superadministrador se aplica a todas las inmobiliarias de ese plan sin desplegar una nueva versión.
-- **F-28:** al activar C&C la suscripción, la cuenta pasa a activa y los usuarios pueden volver a crear y modificar datos sin volver a iniciar sesión.
-- **F-29:** al suspender C&C una inmobiliaria, sus usuarios no pueden ejecutar ninguna acción a partir del siguiente pedido al servidor.
+- **F-28:** al activar SEISE la suscripción, la cuenta pasa a activa y los usuarios pueden volver a crear y modificar datos sin volver a iniciar sesión.
+- **F-29:** al suspender SEISE una inmobiliaria, sus usuarios no pueden ejecutar ninguna acción a partir del siguiente pedido al servidor.
 
 ### «Ingresar como»
 - **F-30:** el superadministrador principal puede entrar a cualquier inmobiliaria y crear, editar y eliminar cualquier dato y configuración, incluso si la cuenta está en solo lectura o bloqueada.
 - **F-30:** el superadministrador principal no puede quitar al último dueño activo de una inmobiliaria; sí puede designar otro dueño y después quitar al anterior.
-- **F-30:** ningún otro usuario (dueños, agentes ni otros usuarios de C&C) puede usar «Ingresar como».
+- **F-30:** ningún otro usuario (dueños, agentes ni otros usuarios de SEISE) puede usar «Ingresar como».
 - **F-30:** durante la sesión la interfaz muestra la inmobiliaria en la que se está operando; al salir, el superadministrador vuelve al panel y ya no ve datos de esa inmobiliaria.
 
 ### Usuarios y permisos
@@ -434,8 +434,8 @@ En los tiempos que dependen del proveedor de WhatsApp (Evolution API / WhatsApp)
 
 | Riesgo | Mitigación |
 |---|---|
-| **WhatsApp no oficial (QR):** restricción o bloqueo del número; cambios de WhatsApp que rompan la conexión. | Advertencia clara al conectar y en los términos; pautas de uso responsable aceptadas; límites globales de envío por número con cola, control de horario y pausa automática ante errores; automáticos solo a contactos con conversación previa y sin baja; historial guardado en el CRM aunque el número se pierda; camino a la API oficial gestionado por C&C. Nunca prometer que el número no se va a bloquear ni presentar los límites como oficiales. |
-| **Protección de datos personales (Ley 25.326):** la inmobiliaria carga datos de terceros (clientes, propietarios). | La inmobiliaria es responsable de los datos que carga y administra; C&C es proveedor del servicio, según los términos. Política de privacidad publicada; aislamiento por inmobiliaria en la base de datos; exportación disponible; eliminación al cumplirse la retención. |
+| **WhatsApp no oficial (QR):** restricción o bloqueo del número; cambios de WhatsApp que rompan la conexión. | Advertencia clara al conectar y en los términos; pautas de uso responsable aceptadas; límites globales de envío por número con cola, control de horario y pausa automática ante errores; automáticos solo a contactos con conversación previa y sin baja; historial guardado en el CRM aunque el número se pierda; camino a la API oficial gestionado por SEISE. Nunca prometer que el número no se va a bloquear ni presentar los límites como oficiales. |
+| **Protección de datos personales (Ley 25.326):** la inmobiliaria carga datos de terceros (clientes, propietarios). | La inmobiliaria es responsable de los datos que carga y administra; SEISE es proveedor del servicio, según los términos. Política de privacidad publicada; aislamiento por inmobiliaria en la base de datos; exportación disponible; eliminación al cumplirse la retención. |
 | **Consentimiento para mensajes:** envíos no deseados, reclamos de clientes finales. | Automáticos solo a quien ya conversó con la inmobiliaria; opción de baja ("no contactar") respetada por el sistema; horario permitido; plan Inicial sin automatizaciones. |
 | **Términos y condiciones:** responsabilidades poco claras ante bloqueos, pérdida de datos o accesos de soporte. | Aceptación obligatoria al registrarse, con versión registrada. Contenido mínimo en §10. Revisión profesional antes del lanzamiento comercial. |
 | **Acceso total del superadministrador principal («Ingresar como»):** errores o modificaciones indebidas dentro de una cuenta, sin restricciones técnicas. | Acceso exclusivo del superadministrador principal; indicación permanente de la inmobiliaria en la que opera; entrada y salida explícitas; acceso informado en los términos. El superadministrador principal asume expresamente este riesgo. |
@@ -448,12 +448,12 @@ En los tiempos que dependen del proveedor de WhatsApp (Evolution API / WhatsApp)
 
 Los documentos legales deben contemplar, como mínimo:
 
-- Rol de C&C como proveedor del servicio.
+- Rol de SEISE como proveedor del servicio.
 - Responsabilidades de las inmobiliarias sobre los datos que cargan y administran.
 - Finalidades y bases del tratamiento de datos.
 - Datos almacenados y proveedores involucrados.
 - Uso e integración de WhatsApp, incluido que la conexión por QR no es oficial y sus riesgos.
-- Acceso de soporte de C&C mediante «Ingresar como».
+- Acceso de soporte de SEISE mediante «Ingresar como».
 - Seguridad de la información.
 - Conservación y eliminación de datos (solo lectura 30 días, bloqueo y conservación 90 días, eliminación).
 - Exportación de información.
@@ -464,17 +464,17 @@ Esta lista es un requisito funcional del producto, **no** asesoramiento legal. L
 
 ## 11. Nombre, marca y dominio
 
-- **Nombre oficial (02/11/2026):** **InmoPanel**; nombre comercial completo **InmoPanel by C&C**. C&C es la empresa desarrolladora y aparece como respaldo, sin competir visualmente con el producto.
+- **Nombre oficial (02/11/2026):** **InmoPanel**; nombre comercial completo **InmoPanel by SEISE**. SEISE es la empresa desarrolladora y aparece como respaldo, sin competir visualmente con el producto.
 - **Descriptor:** "Gestión inmobiliaria inteligente". **Frase complementaria:** "Todo tu negocio inmobiliario, en un solo lugar."
 - **Posicionamiento:** plataforma integral para centralizar y gestionar la operación de la inmobiliaria (contactos, conversaciones, propiedades, búsquedas, oportunidades, agenda, seguimiento y automatizaciones). No se presenta como una agenda de propiedades ni como un CRM genérico.
 - **Nombres anteriores:** "InmoGest" (y variantes como "InmoGestión") fueron nombres provisionales; son históricos y no se usan comercialmente. Persisten solo en identificadores técnicos internos (`docs/BRAND.md`).
-- **Dominio previsto:** `inmopanel.com.ar`, **todavía no comprado ni configurado**. A futuro, `inmopanel.com` o `inmopanel.ai` según disponibilidad.
+- **Dominio:** `seise.com.ar` (de SEISE, comprado el 01/12/2026), con InmoPanel en `app.seise.com.ar` y Evolution en `wa.seise.com.ar`; DNS todavía sin configurar. `inmopanel.com.ar`, `inmopanel.com` e `inmopanel.ai` quedan como opciones futuras, sin comprar.
 - La identidad visual (logo, paleta, tipografía) no está cerrada.
 - Pendiente de validación: compra del dominio, disponibilidad de marca (INPI) y posibles conflictos comerciales o marcarios del nombre InmoPanel.
 
 ## 12. Diferenciación
 
-- **Self-service:** registro, prueba y configuración sin depender de C&C.
+- **Self-service:** registro, prueba y configuración sin depender de SEISE.
 - **WhatsApp centralizado:** bandeja compartida del número de la inmobiliaria, contactos creados solos, todo el equipo puede responder e historial que queda en la empresa.
 - **Matching comprensible:** cada coincidencia explica qué cumple, qué le falta y si supera el presupuesto.
 - **Migración sencilla:** importación CSV con vista previa y control de duplicados.
@@ -492,7 +492,7 @@ Esta lista es un requisito funcional del producto, **no** asesoramiento legal. L
 8. Formato y alcance del feed o API de propiedades para webs propias (F-33).
 9. Qué pasa con las búsquedas que están en una etapa del embudo que se desactiva.
 10. En solo lectura, si un mensaje entrante de un número nuevo crea el contacto.
-11. Si existen otros usuarios de C&C con acceso al panel de superadministrador y con qué permisos.
+11. Si existen otros usuarios de SEISE con acceso al panel de superadministrador y con qué permisos.
 12. Redacción legal definitiva de términos y condiciones y política de privacidad (revisión profesional).
-13. ~~Nombre comercial~~ (resuelto: InmoPanel by C&C). Pendientes: compra del dominio `inmopanel.com.ar`, registro de marca (INPI) e identidad visual definitiva.
+13. ~~Nombre comercial~~ (resuelto: InmoPanel by SEISE). Pendientes: configurar el DNS de `app.seise.com.ar` y `wa.seise.com.ar`, registro de marca (INPI) e identidad visual definitiva.
 14. Adaptación a otros países de Latinoamérica (monedas, teléfonos, medios de cobro, normativa de datos): alcance y momento.

@@ -1,7 +1,7 @@
 # Operación y mantenimiento
 
 - **Versión:** 0.1 — 31/10/2026.
-- Responsable de operación: C&C (superadministrador principal) **[A CONFIRMAR si se suma el socio]**.
+- Responsable de operación: SEISE (superadministrador principal) **[A CONFIRMAR si se suma el socio]**.
 
 ## Backups y restauración
 
@@ -14,7 +14,7 @@
 
 Pruebas de restauración: restaurar el backup propio en el proyecto de staging una vez por trimestre y verificar con los tests pgTAP y un conteo de registros por inmobiliaria.
 
-Restauración en producción: solo con aprobación del dueño de C&C, con la app en modo mantenimiento y comunicando a las inmobiliarias afectadas.
+Restauración en producción: solo con aprobación del dueño de SEISE, con la app en modo mantenimiento y comunicando a las inmobiliarias afectadas.
 
 ## Tareas programadas
 

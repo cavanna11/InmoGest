@@ -7,7 +7,7 @@ import { createClient } from '@/lib/supabase/server.ts';
 import { resolveActiveOrganization } from '@/lib/tenant.ts';
 import { paymentSchema } from './schemas.ts';
 
-/** El dueño informa una transferencia (CU-13). C&C la verifica y activa la suscripción. */
+/** El dueño informa una transferencia (CU-13). SEISE la verifica y activa la suscripción. */
 export async function reportPaymentAction(_prev: FormState, formData: FormData): Promise<FormState> {
   const { active } = await resolveActiveOrganization();
   if (!active?.isOwner) return fail('Solo el dueño de la inmobiliaria puede informar pagos.');
@@ -30,5 +30,5 @@ export async function reportPaymentAction(_prev: FormState, formData: FormData):
   });
   if (error) return fail(translateDbError(error).error.message);
   revalidatePath('/panel/plan');
-  return done('Recibimos tu informe. C&C lo revisa y activa la suscripción.');
+  return done('Recibimos tu informe. SEISE lo revisa y activa la suscripción.');
 }

@@ -17,7 +17,7 @@ import { createClient } from '@/lib/supabase/server.ts';
 const uuid = z.uuid();
 const NOT_ALLOWED = 'Solo el superadministrador principal puede hacer esto.';
 
-/** Enlace de un solo uso para elegir contraseña. Sin email: C&C lo pasa por WhatsApp (ADR 0010). */
+/** Enlace de un solo uso para elegir contraseña. Sin email: SEISE lo pasa por WhatsApp (ADR 0010). */
 async function accessLink(email: string, kind: 'invite' | 'recovery', fullName?: string) {
   const admin = createAdminClient();
   const { data, error } = await admin.auth.admin.generateLink(

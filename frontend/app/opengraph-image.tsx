@@ -2,7 +2,7 @@ import { ImageResponse } from 'next/og';
 
 // Imagen para compartir enlaces (Open Graph / redes), generada con next/og (incluido en Next.js).
 // Colores fijos de marca (docs/BRAND.md); la geometría del logo replica components/brand/logo.tsx.
-export const alt = 'InmoPanel by C&C — Software de gestión para inmobiliarias';
+export const alt = 'InmoPanel by SEISE — Software de gestión para inmobiliarias';
 export const size = { width: 1200, height: 630 };
 export const contentType = 'image/png';
 
@@ -32,7 +32,7 @@ export default function OpenGraphImage() {
           </svg>
           <div style={{ display: 'flex', alignItems: 'baseline', gap: 14 }}>
             <span style={{ fontSize: 56, fontWeight: 700 }}>InmoPanel</span>
-            <span style={{ fontSize: 28, color: '#536361' }}>by C&amp;C</span>
+            <span style={{ fontSize: 28, color: '#536361' }}>by SEISE</span>
           </div>
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>

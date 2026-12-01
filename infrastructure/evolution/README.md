@@ -8,7 +8,8 @@ Levanta Evolution API v2.3.7, su Postgres y Redis, el worker de InmoPanel y un p
 
 - VPS Linux con Docker y Docker Compose, con al menos 2 GB de RAM.
 - Firewall abierto solo en los puertos 80, 443 y SSH con clave.
-- Un subdominio apuntando a la IP del VPS. Sin dominio propio no se puede emitir el certificado, así que este paso depende de comprar el dominio o de usar otro que ya tengas.
+- Un subdominio apuntando a la IP del VPS (previsto: `wa.seise.com.ar`, registro A en el DNS de `seise.com.ar`). Sin él no se puede emitir el certificado.
+- Si el VPS ya aloja otros servicios (por ejemplo n8n), poner límites de memoria por contenedor y no exponer más puertos que 80, 443 y SSH.
 
 ## Instalación
 

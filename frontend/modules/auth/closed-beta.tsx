@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { whatsappHref } from '@/components/landing/config.ts';
 import { Button } from '@/components/ui/button.tsx';
 
-/** Aviso de la beta cerrada (ADR 0010): el alta de cuentas la hace C&C. */
+/** Aviso de la beta cerrada (ADR 0010): el alta de cuentas la hace SEISE. */
 export function ClosedBetaNotice() {
   return (
     <div className="grid gap-4 text-sm" role="status">

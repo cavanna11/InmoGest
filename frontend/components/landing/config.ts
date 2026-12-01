@@ -5,7 +5,7 @@
 export type LandingLinks = {
   /** Ingreso a la plataforma. Ruta prevista por docs/ARCHITECTURE.md (grupo `(auth)`); llega con el login (F-02). */
   platform: string | null;
-  /** Canal para pedir una demo. Hoy: WhatsApp comercial de C&C (aprobado el 03/11/2026). */
+  /** Canal para pedir una demo. Hoy: WhatsApp comercial de SEISE (aprobado el 03/11/2026). */
   demo: string | null;
   /** Términos y condiciones (PRD §10). PENDIENTE: requieren revisión profesional. */
   terms: string | null;
@@ -13,10 +13,10 @@ export type LandingLinks = {
   privacy: string | null;
 };
 
-/** WhatsApp comercial de C&C para coordinar demos, en formato E.164 sin "+" (lo pide wa.me). */
-export const DEMO_WHATSAPP_NUMBER = '5492257529684';
+/** WhatsApp comercial de SEISE para coordinar demos, en formato E.164 sin "+" (lo pide wa.me). */
+export const DEMO_WHATSAPP_NUMBER = '5492257411353';
 
-/** Enlace de WhatsApp al comercial de C&C con un mensaje precargado. */
+/** Enlace de WhatsApp al comercial de SEISE con un mensaje precargado. */
 export function whatsappHref(message: string): string {
   return `https://wa.me/${DEMO_WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
 }

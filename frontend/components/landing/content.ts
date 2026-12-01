@@ -111,7 +111,7 @@ export const commitments = [
   },
   {
     title: 'Pensado para inmobiliarias argentinas',
-    text: 'En español, con pesos y dólares, teléfonos en formato argentino y fechas DD/MM/AAAA. Lo desarrolla C&C.',
+    text: 'En español, con pesos y dólares, teléfonos en formato argentino y fechas DD/MM/AAAA. Lo desarrolla SEISE.',
   },
 ] as const;
 
@@ -168,7 +168,7 @@ export const plans: Plan[] = [
 export const faqs = [
   {
     q: '¿Qué es InmoPanel?',
-    a: 'InmoPanel es un software de gestión para inmobiliarias desarrollado por C&C. Reúne en un solo lugar los contactos, las propiedades, las conversaciones de WhatsApp, las búsquedas de los clientes, el embudo comercial y la agenda del equipo.',
+    a: 'InmoPanel es un software de gestión para inmobiliarias desarrollado por SEISE. Reúne en un solo lugar los contactos, las propiedades, las conversaciones de WhatsApp, las búsquedas de los clientes, el embudo comercial y la agenda del equipo.',
   },
   {
     q: '¿Para qué inmobiliarias es?',
@@ -188,7 +188,7 @@ export const faqs = [
   },
   {
     q: '¿Cómo se conecta WhatsApp? ¿Es oficial?',
-    a: 'Se conecta escaneando un QR con el WhatsApp del número de la inmobiliaria. Esa conexión no es un servicio oficial de WhatsApp: si el número se usa mal puede ser restringido. Por eso, al conectar, mostramos pautas de uso responsable, y los mensajes enviados y recibidos quedan guardados aunque el número se desconecte. Si preferís la API oficial de Meta, podés solicitarla y la gestiona C&C; sus costos por mensaje los fija Meta.',
+    a: 'Se conecta escaneando un QR con el WhatsApp del número de la inmobiliaria. Esa conexión no es un servicio oficial de WhatsApp: si el número se usa mal puede ser restringido. Por eso, al conectar, mostramos pautas de uso responsable, y los mensajes enviados y recibidos quedan guardados aunque el número se desconecte. Si preferís la API oficial de Meta, podés solicitarla y la gestiona SEISE; sus costos por mensaje los fija Meta.',
   },
   {
     q: '¿Puedo traer los datos que ya tengo?',
@@ -200,7 +200,7 @@ export const faqs = [
   },
   {
     q: '¿Cómo se paga la suscripción?',
-    a: 'Elegís un plan y pagás por transferencia bancaria; C&C verifica el pago y activa la suscripción.',
+    a: 'Elegís un plan y pagás por transferencia bancaria; SEISE verifica el pago y activa la suscripción.',
   },
   {
     q: '¿Publica en portales inmobiliarios?',

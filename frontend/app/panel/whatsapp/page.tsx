@@ -80,10 +80,10 @@ async function WhatsApp() {
       {organization.isOwner ? (
         <Card>
           <CardTitle>API oficial de WhatsApp</CardTitle>
-          <CardDescription>La gestiona C&amp;C. Los costos por mensaje los paga la inmobiliaria, según las tarifas vigentes de Meta.</CardDescription>
+          <CardDescription>La gestiona SEISE. Los costos por mensaje los paga la inmobiliaria, según las tarifas vigentes de Meta.</CardDescription>
           <div className="mt-4">
             {apiRequest ? (
-              <Alert>Recibimos tu pedido. C&amp;C se va a poner en contacto.</Alert>
+              <Alert>Recibimos tu pedido. SEISE se va a poner en contacto.</Alert>
             ) : (
               <OfficialApiForm disabled={!organization.canWrite} />
             )}

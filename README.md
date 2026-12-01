@@ -1,10 +1,10 @@
-# InmoPanel by C&C
+# InmoPanel by SEISE
 
 **Gestión inmobiliaria inteligente.** Todo tu negocio inmobiliario, en un solo lugar.
 
-InmoPanel es la plataforma SaaS multi-tenant de gestión inmobiliaria desarrollada por **C&C**. Centraliza la operación de la inmobiliaria: contactos, conversaciones de WhatsApp, propiedades, búsquedas y matching automático, oportunidades y embudo comercial, agenda, seguimiento de clientes y automatizaciones. Las inmobiliarias se registran solas y prueban gratis 14 días. Mercado: Latinoamérica; el MVP se enfoca en Argentina.
+InmoPanel es la plataforma SaaS multi-tenant de gestión inmobiliaria desarrollada por **SEISE**. Centraliza la operación de la inmobiliaria: contactos, conversaciones de WhatsApp, propiedades, búsquedas y matching automático, oportunidades y embudo comercial, agenda, seguimiento de clientes y automatizaciones. Las inmobiliarias se registran solas y prueban gratis 14 días. Mercado: Latinoamérica; el MVP se enfoca en Argentina.
 
-- Dominio previsto: `inmopanel.com.ar` (**todavía no comprado ni configurado**).
+- Dominio: `seise.com.ar` (comprado). Subdominios previstos `app.seise.com.ar` (app) y `wa.seise.com.ar` (WhatsApp); **DNS todavía sin configurar** (`docs/DEPLOYMENT.md`).
 - "InmoGest" es el nombre histórico del proyecto: sobrevive solo en identificadores técnicos internos (nombre del repositorio y de la carpeta, paquetes `@inmogest/*`). Ver `docs/BRAND.md`.
 
 Proyecto creado a partir del Estándar de Vibe Coding 1.0 (ver `STANDARD.md`). Instrucciones para agentes de IA: `AGENTS.md` (Claude Code lo lee a través de `CLAUDE.md`).
@@ -15,7 +15,7 @@ Proyecto creado a partir del Estándar de Vibe Coding 1.0 (ver `STANDARD.md`). I
 
 **Decisiones previas a la Fase 1 aplicadas** (02/11/2026): identidad visual provisoria con tokens semánticos, emails e invitaciones (ADR 0007), slugs con historial reservado (ADR 0008), publicación explícita de documentos legales (ADR 0009) y E2E con autenticación en CI. Compuertas locales: 151 tests unitarios, 206 aserciones pgTAP, 2 de integración y 8 E2E públicos en verde. Todavía no hay funcionalidades de gestión para las inmobiliarias: el próximo paso es el incremento 1.1 (cuentas, acceso y equipo).
 
-**Identidad** (02/11/2026): el producto pasa a llamarse InmoPanel by C&C (`docs/BRAND.md`).
+**Identidad** (02/11/2026): el producto pasa a llamarse InmoPanel by SEISE (`docs/BRAND.md`).
 
 | Paso | Estado |
 |---|---|

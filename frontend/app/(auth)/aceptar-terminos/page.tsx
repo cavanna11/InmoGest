@@ -10,8 +10,8 @@ import { getPendingLegalDocuments } from '@/modules/auth/queries.ts';
 
 export const metadata: Metadata = { title: 'Términos y privacidad' };
 
-// Aceptación al primer ingreso del dueño de una inmobiliaria creada por C&C (ADR 0009: la aceptación
-// es de esa persona, C&C no la hace en su nombre).
+// Aceptación al primer ingreso del dueño de una inmobiliaria creada por SEISE (ADR 0009: la aceptación
+// es de esa persona, SEISE no la hace en su nombre).
 export default function AcceptTermsPage() {
   return (
     <Card>

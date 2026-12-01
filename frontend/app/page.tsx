@@ -1,11 +1,11 @@
-// Página de inicio: landing comercial de InmoPanel by C&C (frontend/components/landing).
+// Página de inicio: landing comercial de InmoPanel by SEISE (frontend/components/landing).
 import type { Metadata } from 'next';
 import { LandingPage } from '@/components/landing/landing-page.tsx';
 import { faqs } from '@/components/landing/content.ts';
 import { brand } from '@/lib/brand.ts';
 import { siteUrl } from '@/lib/site.ts';
 
-const title = 'InmoPanel by C&C — Software de gestión para inmobiliarias';
+const title = 'InmoPanel by SEISE — Software de gestión para inmobiliarias';
 const description =
   'Software de gestión para inmobiliarias: contactos, propiedades, bandeja de WhatsApp compartida y coincidencias automáticas entre propiedades y búsquedas de clientes. En desarrollo.';
 

@@ -80,7 +80,7 @@ async function Invitation({ params }: { params: Promise<{ token: string }> }) {
             <InvitedSignUpForm token={token} email={invitation.email} />
           ) : (
             <CardDescription>
-              Durante la beta cerrada, C&C da de alta las cuentas: pedile a quien te invitó que solicite tu acceso. Cuando
+              Durante la beta cerrada, SEISE da de alta las cuentas: pedile a quien te invitó que solicite tu acceso. Cuando
               tengas tu cuenta, volvé a este enlace.
             </CardDescription>
           )}

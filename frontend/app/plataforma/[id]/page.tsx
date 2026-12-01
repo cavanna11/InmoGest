@@ -15,7 +15,7 @@ import { requirePlatformAdmin, STATE_LABELS, STATE_VARIANTS } from '@/modules/pl
 
 export const metadata = { title: 'Inmobiliaria' };
 
-// Ficha de una inmobiliaria para C&C (CU-13, CU-15, CU-16): pagos, plan, prueba, suspensión e
+// Ficha de una inmobiliaria para SEISE (CU-13, CU-15, CU-16): pagos, plan, prueba, suspensión e
 // «Ingresar como». Las acciones son del superadministrador principal; la base lo verifica.
 export default async function PlatformOrganizationPage({ params, searchParams }: PageProps<'/plataforma/[id]'>) {
   const { id } = await params;

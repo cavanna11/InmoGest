@@ -22,7 +22,7 @@
 | Agente | Lectura y escritura de todos los datos comerciales de su inmobiliaria (contactos, conversaciones, propiedades, búsquedas, agenda, tareas), sin importar la asignación. Reasignar solo si el dueño lo habilitó. |
 | Dueño | Lo del agente + configuración, miembros, embudo, WhatsApp, unificación, fusión, importación, reportes. |
 | Superadministrador principal | Panel de plataforma + «Ingresar como» con acceso de dueño sin restricciones de estado de cuenta, en una inmobiliaria por vez. Única regla que lo limita: el último dueño activo. |
-| Otros usuarios de C&C | **[A CONFIRMAR si existen]**. Sin «Ingresar como». |
+| Otros usuarios de SEISE | **[A CONFIRMAR si existen]**. Sin «Ingresar como». |
 | Servidor (webhooks, worker) | Clave secreta de Supabase, sin RLS. Cada operación filtra por `organization_id` derivado de un dato confiable (secreto de la instancia de WhatsApp, payload del job). |
 | Anónimo | Solo funciones públicas de páginas de propiedades y del feed (P1, con token). |
 

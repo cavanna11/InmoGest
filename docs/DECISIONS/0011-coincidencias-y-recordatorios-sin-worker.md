@@ -5,7 +5,7 @@
 
 ## Contexto
 
-`docs/ARCHITECTURE.md` (flujos 6 y 8) define coincidencias e importación como jobs del worker. El worker corre en el VPS junto con Evolution API, y C&C todavía no definió dónde va a correr (ADR 0010). Sin worker, una beta con esos flujos asíncronos no tendría coincidencias, recordatorios ni importación.
+`docs/ARCHITECTURE.md` (flujos 6 y 8) define coincidencias e importación como jobs del worker. El worker corre en el VPS junto con Evolution API, y SEISE todavía no definió dónde va a correr (ADR 0010). Sin worker, una beta con esos flujos asíncronos no tendría coincidencias, recordatorios ni importación.
 
 ## Decisión
 
@@ -16,7 +16,7 @@
 ## Alternativas consideradas
 
 - **Esperar al VPS:** deja sin función lo que más distingue al producto en la beta.
-- **Worker en otro servicio solo para esto:** suma un componente nuevo que C&C todavía no decidió pagar.
+- **Worker en otro servicio solo para esto:** suma un componente nuevo que SEISE todavía no decidió pagar.
 - **`pg_cron`:** resolvería los recordatorios, pero la coincidencia seguiría sin tener quién la ejecute fuera de la base y agrega configuración específica por ambiente.
 
 ## Consecuencias

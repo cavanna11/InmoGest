@@ -1,6 +1,6 @@
-# InmoPanel by C&C
+# InmoPanel by SEISE
 
-> InmoPanel es un software de gestión para inmobiliarias (SaaS) desarrollado por C&C. Reúne en un solo lugar los contactos, las propiedades, las conversaciones de WhatsApp, las búsquedas de los clientes, el embudo comercial y la agenda del equipo. Está en desarrollo: el registro todavía no está abierto.
+> InmoPanel es un software de gestión para inmobiliarias (SaaS) desarrollado por SEISE. Reúne en un solo lugar los contactos, las propiedades, las conversaciones de WhatsApp, las búsquedas de los clientes, el embudo comercial y la agenda del equipo. Está en desarrollo: el registro todavía no está abierto.
 
 ## Para quién es
 
@@ -20,4 +20,4 @@
 
 - Planes de referencia: Inicial USD 19/mes, Profesional USD 39/mes, Empresa USD 69/mes. Prueba gratis de 14 días.
 - No publica en portales inmobiliarios.
-- Idioma: español. Empresa desarrolladora: C&C.
+- Idioma: español. Empresa desarrolladora: SEISE.

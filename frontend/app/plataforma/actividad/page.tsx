@@ -16,7 +16,7 @@ const ACTIONS: Record<string, string> = {
   'platform_admin.removed': 'Quitó a alguien del equipo',
 };
 
-// Registro de lo que hizo C&C en la plataforma.
+// Registro de lo que hizo SEISE en la plataforma.
 export default function ActivityPage() {
   return (
     <Suspense fallback={<p className="text-muted-foreground">Cargando…</p>}>

@@ -26,7 +26,7 @@ async function ownerContext() {
 
 function invitationEmailText(organizationName: string, link: string) {
   return [
-    `Te invitaron a sumarte a ${organizationName} en InmoPanel by C&C.`,
+    `Te invitaron a sumarte a ${organizationName} en InmoPanel by SEISE.`,
     '',
     `Aceptá la invitación desde este enlace (vence en 7 días):`,
     link,

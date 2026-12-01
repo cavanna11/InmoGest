@@ -71,7 +71,7 @@ function HeaderFallback() {
 
 async function PanelHeader() {
   const { user, organization, organizations } = await loadPanel();
-  // El dueño de una inmobiliaria creada por C&C acepta los términos al primer ingreso.
+  // El dueño de una inmobiliaria creada por SEISE acepta los términos al primer ingreso.
   // Las consultas son independientes: van en paralelo (async-parallel).
   const checkLegal = organization.isOwner && !organization.viaSupport;
   const [pendingLegal, details, platform, unread] = await Promise.all([

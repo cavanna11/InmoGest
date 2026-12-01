@@ -1,4 +1,4 @@
-// Landing comercial de InmoPanel by C&C (docs/BRAND.md). Usa solo tokens semánticos (styles/tokens.css).
+// Landing comercial de InmoPanel by SEISE (docs/BRAND.md). Usa solo tokens semánticos (styles/tokens.css).
 // Destinos de los CTA en ./config.ts; textos en ./content.ts; animaciones en ./landing.css.
 // InmoPanel está en desarrollo: las funciones se presentan como las del primer lanzamiento.
 
@@ -135,8 +135,8 @@ function Header() {
   return (
     <header className="sticky top-0 z-40 border-b border-border/70 bg-background/85 backdrop-blur-md backdrop-saturate-150 supports-[backdrop-filter]:bg-background/65">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
-        <a href="#inicio" aria-label="InmoPanel by C&C, inicio" className="shrink-0 rounded-md whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring">
-          {/* En pantallas chicas solo "InmoPanel": "by C&C" no entra al lado de los botones. */}
+        <a href="#inicio" aria-label="InmoPanel by SEISE, inicio" className="shrink-0 rounded-md whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring">
+          {/* En pantallas chicas solo "InmoPanel": "by SEISE" no entra al lado de los botones. */}
           <Logo showCompany={false} className="sm:hidden" />
           <Logo className="hidden sm:inline-flex" />
         </a>
@@ -488,7 +488,7 @@ function Footer() {
         <div>
           <Logo />
           <p className="mt-3 max-w-sm">Gestión inmobiliaria inteligente. Todo tu negocio inmobiliario, en un solo lugar.</p>
-          <p className="mt-4 text-xs">InmoPanel es un producto de C&amp;C.</p>
+          <p className="mt-4 text-xs">InmoPanel es un producto de SEISE.</p>
         </div>
         <nav aria-label="Pie de página">
           <ul className="grid gap-2 sm:grid-cols-2">

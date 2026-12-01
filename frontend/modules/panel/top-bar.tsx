@@ -204,7 +204,7 @@ const THEMES: Array<{ value: ThemeChoice; label: string; icon: typeof Sun }> = [
   { value: 'system', label: 'Según el sistema', icon: Monitor },
 ];
 
-/** Menú de la cuenta: perfil, modo de color, cambio de inmobiliaria, plataforma (C&C) y salir. */
+/** Menú de la cuenta: perfil, modo de color, cambio de inmobiliaria, plataforma (SEISE) y salir. */
 export function UserMenu({
   name,
   email,
@@ -262,7 +262,7 @@ export function UserMenu({
             <DropdownMenuItem asChild>
               <Link href="/plataforma">
                 <Shield aria-hidden="true" />
-                Plataforma C&amp;C
+                Plataforma SEISE
               </Link>
             </DropdownMenuItem>
           ) : null}

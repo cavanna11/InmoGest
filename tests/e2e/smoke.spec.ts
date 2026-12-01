@@ -1,11 +1,11 @@
 import { expect, test } from '@playwright/test';
 
-test('la página inicial es la landing de InmoPanel by C&C', async ({ page }) => {
+test('la página inicial es la landing de InmoPanel by SEISE', async ({ page }) => {
   await page.goto('/');
-  await expect(page).toHaveTitle('InmoPanel by C&C — Software de gestión para inmobiliarias');
+  await expect(page).toHaveTitle('InmoPanel by SEISE — Software de gestión para inmobiliarias');
   await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'InmoPanel by C&C, inicio' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'InmoPanel by SEISE, inicio' })).toBeVisible();
   // Los nombres anteriores del proyecto no aparecen en nada visible (docs/BRAND.md).
   await expect(page.locator('body')).not.toContainText(/InmoGest/i);
   await expect(page.locator('html')).toHaveAttribute('lang', 'es-AR');

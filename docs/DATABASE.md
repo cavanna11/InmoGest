@@ -12,18 +12,18 @@
 - Teléfonos: E.164; los argentinos como móvil (`+549…`). Se guarda también el valor tal como se cargó.
 - Emails: `citext`.
 - Fechas en UTC; la zona horaria de presentación es America/Argentina/Buenos_Aires.
-- Enums de Postgres para estados estables; tablas de configuración para lo que el dueño o C&C editan (etapas, planes).
+- Enums de Postgres para estados estables; tablas de configuración para lo que el dueño o SEISE editan (etapas, planes).
 - Asignación: columna `assigned_user_id` (nullable) con clave foránea compuesta a la membresía. **No se usa en ninguna política de acceso**; solo para filtrar y notificar.
 
 ## Entidades
 
-### Plataforma (C&C)
+### Plataforma (SEISE)
 
 | Tabla | Propósito |
 |---|---|
 | `plans` | Planes comerciales: código, nombre, precio de referencia USD, `max_users`, `max_properties`, `max_whatsapp_numbers` (nullable = sin definir), `includes_automations`. Editable solo por el superadministrador. |
 | `platform_settings` | Configuración global: límites de WhatsApp (30/día, 10/hora, 15 s, 2 reintentos), horario permitido de automáticos, ventana de anti-abuso del registro. Una fila, versionada. |
-| `platform_admins` | Usuarios de C&C con acceso al panel. `is_principal` marca al superadministrador principal (único). |
+| `platform_admins` | Usuarios de SEISE con acceso al panel. `is_principal` marca al superadministrador principal (único). |
 | `support_sessions` | Sesiones de «Ingresar como»: usuario, inmobiliaria, inicio, fin. Una abierta por usuario como máximo. |
 | `legal_documents` | Versiones de términos y política de privacidad. |
 | `payment_reports` | Pagos por transferencia informados por el dueño: plan, meses, monto, referencia, comprobante (bucket privado `payment-receipts`), estado (pendiente, aprobado, rechazado), quién lo revisó. `approve_payment` activa la suscripción. Migración `20261103160000_payments_platform.sql`. |
@@ -74,7 +74,7 @@
 | `whatsapp_outbox` | Cola de salida: conexión, contacto, contenido, `kind`, `dedupe_key` (única por inmobiliaria), `scheduled_for`, estado (en cola, enviando, enviado, fallido, cancelado), intentos, último error, origen (automatización, recordatorio, respuesta). |
 | `automation_settings` | Automatizaciones predefinidas activadas por inmobiliaria y sus parámetros (P1). |
 | `reminder_templates` | Plantillas y anticipación de recordatorios por WhatsApp (P1). |
-| `whatsapp_api_requests` | Pedidos de API oficial a C&C. |
+| `whatsapp_api_requests` | Pedidos de API oficial a SEISE. |
 
 Implementado en el incremento 1.7: conexiones, conversaciones, mensajes, cola, eventos y pedidos. `automation_settings` y `reminder_templates` se agregan con F-20 y F-35. Las escrituras pasan por RPC; lo que llega del proveedor usa funciones solo para `service_role`. El hash del secreto del webhook no es legible por los usuarios (permisos por columna).
 
@@ -179,14 +179,14 @@ Lección de la corrección: en PL/pgSQL, `a and new.x …` no corta la evaluaci�
 
 Detalles que no estaban en la versión 0.1 de este documento:
 
-- **Códigos de error propios** (SQLSTATE clase `IG`), traducidos en `@inmogest/shared`: `IG001` límite del plan (con `detail` JSON `{resource, limit, plan}`), `IG003` último dueño, `IG004` operación reservada a C&C, `IG005` slug no disponible, `IG006` documento legal no vigente, borrador no habilitado o ya aceptado.
+- **Códigos de error propios** (SQLSTATE clase `IG`), traducidos en `@inmogest/shared`: `IG001` límite del plan (con `detail` JSON `{resource, limit, plan}`), `IG003` último dueño, `IG004` operación reservada a SEISE, `IG005` slug no disponible, `IG006` documento legal no vigente, borrador no habilitado o ya aceptado.
 - **Seed:** `npm run db:push -- --seed` aplica las migraciones con la CLI y después corre `seed.sql` con `pg`, en una transacción, cada vez (es idempotente). No se usa `--include-seed` de la CLI porque la CLI registra el seed como aplicado y no lo vuelve a ejecutar aunque cambie.
 - **Plan y estado de cuenta:** solo el superadministrador principal o un proceso del servidor puede cambiar `plan_code`, `trial_ends_at`, `paid_until`, `suspended_at`, `deleted_at`; cada cambio queda en `audit_logs` con `scope = 'platform'`.
-- **`audit_logs.scope`:** `organization` (visible para el dueño de esa inmobiliaria) o `platform` (solo C&C). Las acciones hechas con «Ingresar como» llevan `via_support_session = true`.
+- **`audit_logs.scope`:** `organization` (visible para el dueño de esa inmobiliaria) o `platform` (solo SEISE). Las acciones hechas con «Ingresar como» llevan `via_support_session = true`.
 - **Límite de usuarios:** cuenta membresías activas + invitaciones abiertas no vencidas. La aceptación de una invitación (Fase 1) debe cerrar la invitación antes de crear la membresía para no contar dos veces.
 - **«Ingresar como» sin límites de plan** (PRD §6: sin restricciones salvo el último dueño).
 - **`platform_settings`:** además de los límites de WhatsApp, `trial_plan_code` (plan durante la prueba, inicial Profesional, [A CONFIRMAR]), `wa_auto_window_start/end` (null = sin horario definido; no se envían automáticos) y `signup_max_organizations_per_user` / `signup_window_hours` (inicial 3 cada 24 h, [A CONFIRMAR]).
-- **Panel de C&C:** los administradores de la plataforma leen `organizations` (lista del panel), pero no miembros, invitaciones ni datos del CRM sin una sesión de soporte.
+- **Panel de SEISE:** los administradores de la plataforma leen `organizations` (lista del panel), pero no miembros, invitaciones ni datos del CRM sin una sesión de soporte.
 - **Seed** (`backend/supabase/seed.sql`, solo desarrollo): inmobiliarias Demo (Profesional) e Intrusa (Inicial), dueños, dos agentes y el superadministrador principal; contraseña de desarrollo en el encabezado.
 
 Pendiente para la Fase 1: tablas del CRM con sus claves foráneas compuestas, `onboarding_progress`, `payment_reports`, RPC `create_organization` y aceptación de invitaciones, triggers de límite de propiedades y números de WhatsApp, y trigger de automatizaciones por plan.

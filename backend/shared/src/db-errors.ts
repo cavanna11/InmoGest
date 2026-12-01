@@ -98,7 +98,7 @@ export function translateDbError(error: DbErrorLike | null | undefined): Err<DbE
         'La inmobiliaria tiene que conservar al menos un dueño activo. Designá otro dueño antes de quitar a este.',
       );
     case 'IG004':
-      return err('platform_only', 'Solo C&C puede hacer este cambio.');
+      return err('platform_only', 'Solo SEISE puede hacer este cambio.');
     case 'IG005':
       return err('slug_unavailable', 'Esa dirección ya está en uso o la usó otra inmobiliaria. Probá con otra.');
     case 'IG006':

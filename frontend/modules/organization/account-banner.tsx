@@ -19,7 +19,7 @@ export function AccountBanner({
     return (
       <Banner tone="warning">
         <span>
-          Estás operando como soporte de C&amp;C en <strong>{organization.name}</strong>.
+          Estás operando como soporte de SEISE en <strong>{organization.name}</strong>.
         </span>
         <form action={endSupportSessionAction}>
           <button type="submit" className="font-medium underline underline-offset-4">
@@ -51,7 +51,7 @@ export function AccountBanner({
     case 'pending_deletion':
       return (
         <Banner tone="destructive">
-          La cuenta está <strong>bloqueada</strong>. Los datos se conservan; comunicate con C&amp;C para reactivarla.
+          La cuenta está <strong>bloqueada</strong>. Los datos se conservan; comunicate con SEISE para reactivarla.
         </Banner>
       );
     default:

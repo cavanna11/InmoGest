@@ -74,7 +74,7 @@ typecheck y lint OK · unit 197/197 (contraste WCAG de la paleta nueva, esquemas
 | `backend/worker/src/runner.test.ts` | Toma y completa jobs, tipos desconocidos, payload inválido, errores de handlers, bucle resistente a fallas y apagado. |
 | `frontend/lib/health.test.ts` | Health check con y sin configuración, base caída. |
 | `backend/supabase/tests/01_schema_security.sql` | RLS forzada en todas las tablas, permisos de `anon`/`authenticated`, `SECURITY DEFINER` con `search_path`, `BYPASSRLS` del dueño de las funciones, planes iniciales. |
-| `…/02_isolation.sql` | Aislamiento A/B en lectura, alta, modificación y borrado; acciones solo del dueño; plan y estado solo de C&C; cola y rate limit inaccesibles; claves inmutables; anónimos. |
+| `…/02_isolation.sql` | Aislamiento A/B en lectura, alta, modificación y borrado; acciones solo del dueño; plan y estado solo de SEISE; cola y rate limit inaccesibles; claves inmutables; anónimos. |
 | `…/03_account_states.sql` | Estado efectivo por fechas (día 15, 45, 135, bordes), solo lectura, bloqueada, reactivación, suspensión, agente desactivado. |
 | `…/04_last_owner.sql` | Último dueño activo para todos los roles, cambio de dueño, borrado completo de la inmobiliaria. |
 | `…/05_plan_limits.sql` | Límite de usuarios (miembros + invitaciones abiertas), mensaje con límite y plan, cambio de límite sin desplegar, números de WhatsApp sin definir, sesión de soporte sin límites. |
@@ -105,7 +105,7 @@ Pendiente de la Fase 1 (llega con las tablas del CRM): claves foráneas compuest
 5. Mensaje entrante de número nuevo → contacto creado → primer agente que abre queda asignado → otro agente responde → se registra quién respondió.
 6. Importar CSV con filas válidas e inválidas → vista previa → confirmar → descargar rechazadas.
 7. Reportar duplicado → el dueño unifica → el contacto conserva conversaciones, búsquedas y notas.
-8. Vencimiento de prueba → solo lectura (exporta, no edita, recibe mensajes, no responde) → activación por C&C → vuelve a operar.
+8. Vencimiento de prueba → solo lectura (exporta, no edita, recibe mensajes, no responde) → activación por SEISE → vuelve a operar.
 9. Límite de plan: superar propiedades o usuarios; plan Inicial sin automatizaciones; segundo número rechazado en Inicial y Profesional.
 10. «Ingresar como» → operar en la inmobiliaria → salir → no ver más sus datos.
 11. Página pública de propiedad visible sin sesión; borrador y pausada no encontradas.

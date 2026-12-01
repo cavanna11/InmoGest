@@ -1,4 +1,6 @@
-# Identidad de marca — InmoPanel by C&C
+# Identidad de marca — InmoPanel by SEISE
+
+> **01/12/2026:** la empresa desarrolladora pasó de llamarse C&C a **SEISE** (dominio `seise.com.ar`, Instagram `@seise.it`, WhatsApp +54 9 2257 41-1353). Donde esta documentación aún aluda a C&C en textos históricos, leer SEISE. Los textos legales `beta-1` conservan el nombre anterior hasta publicar una versión nueva.
 
 > **Estado (02/11/2026):** nombre y posicionamiento **definidos**. Identidad gráfica **provisoria** implementada (logo, paleta y tipografía, abajo), a validar o reemplazar por un diseño profesional definitivo. Al definirla, colores y tipografía se cargan en `frontend/styles/tokens.css` y deben pasar el test de contraste WCAG (`frontend/styles/tokens.test.ts`).
 
@@ -7,19 +9,19 @@
 | Elemento | Valor |
 |---|---|
 | Producto | **InmoPanel** |
-| Nombre comercial completo | **InmoPanel by C&C** |
-| Empresa desarrolladora | **C&C** |
+| Nombre comercial completo | **InmoPanel by SEISE** |
+| Empresa desarrolladora | **SEISE** |
 | Categoría | Plataforma SaaS de gestión inmobiliaria |
 | Mercado | Inmobiliarias y profesionales del sector de Latinoamérica (el MVP se enfoca en Argentina) |
 | Idioma | Español (rioplatense en el MVP) |
 
 - Se escribe **InmoPanel**: una sola palabra, con I y P mayúsculas. Nunca "Inmopanel", "Inmo Panel" ni "INMOPANEL" en texto corrido.
-- "by" va en minúscula: **InmoPanel by C&C**. "C&C" siempre con el ampersand.
-- Primera mención o contexto comercial (landing, título del sitio, emails, pie): "InmoPanel by C&C". Dentro de la app y en textos donde ya quedó claro: "InmoPanel".
+- "by" va en minúscula: **InmoPanel by SEISE**. "SEISE" siempre en mayúsculas.
+- Primera mención o contexto comercial (landing, título del sitio, emails, pie): "InmoPanel by SEISE". Dentro de la app y en textos donde ya quedó claro: "InmoPanel".
 
 ## Presentación
 
-- **InmoPanel es la marca protagonista; C&C es el respaldo corporativo.** En encabezados, "InmoPanel" en el peso y tamaño principales y "by C&C" debajo o al costado, más chico y en color atenuado (`text-muted-foreground`), sin competir visualmente.
+- **InmoPanel es la marca protagonista; SEISE es el respaldo corporativo.** En encabezados, "InmoPanel" en el peso y tamaño principales y "by SEISE" debajo o al costado, más chico y en color atenuado (`text-muted-foreground`), sin competir visualmente.
 - Se usa el **logo provisorio** (abajo). No crear variantes nuevas ni ilustraciones de marca sin aprobación.
 
 ## Descriptor y mensajes
@@ -41,7 +43,7 @@ InmoPanel centraliza y organiza la operación comercial de una inmobiliaria: con
 
 | Identificador | Dónde | Motivo para conservarlo |
 |---|---|---|
-| Carpeta `InmoGest/` y repositorio `cavanna11/InmoGest` | Disco, GitHub | Renombrarlos afecta el remoto, worktrees, la integración con Vercel y rutas locales. Decisión de C&C. |
+| Carpeta `InmoGest/` y repositorio `cavanna11/InmoGest` | Disco, GitHub | Renombrarlos afecta el remoto, worktrees, la integración con Vercel y rutas locales. Decisión de SEISE. |
 | Paquetes `@inmogest/web`, `@inmogest/shared`, `@inmogest/worker` y raíz `inmogest` | `package.json`, imports | Internos, no publicados ni visibles. Cambiarlos toca imports, lockfile y configuración sin beneficio. |
 | `project_id = "inmogest"` | `backend/supabase/config.toml` | Solo nombra los contenedores del Supabase local de CI. |
 | Emails de prueba `@inmogest.test` | Seed y tests | Usuarios ficticios ya creados en la base de desarrollo; dominio reservado `.test`. |
@@ -49,13 +51,14 @@ InmoPanel centraliza y organiza la operación comercial de una inmobiliaria: con
 
 ## Dominio
 
-- Previsto: `inmopanel.com.ar` — **todavía no comprado ni configurado**. A futuro, `inmopanel.com` o `inmopanel.ai` según disponibilidad.
-- No usarlo en configuraciones ni enlaces hasta que esté comprado y verificado. Cambios a hacer al comprarlo: `docs/DEPLOYMENT.md`, "Al comprar el dominio".
+- Vigente: `seise.com.ar`, dominio de SEISE (comprado el 01/12/2026). InmoPanel vive en subdominios: `app.seise.com.ar` (panel y páginas públicas) y `wa.seise.com.ar` (Evolution). **El DNS todavía no está configurado.**
+- `inmopanel.com.ar` (y a futuro `inmopanel.com` o `inmopanel.ai`) sigue sin comprarse. Si se compra, es una migración aparte.
+- No usar los subdominios en configuraciones ni enlaces hasta verificar que resuelven. Pasos: `docs/DEPLOYMENT.md`, "Dominio y subdominios".
 
 ## Logotipo / isotipo (provisorio)
 
 - **Concepto:** un panel (cuadrado redondeado) con una "P" de trazo continuo —el registro ordenado— y un nodo terracota conectado: la coincidencia entre una propiedad y un cliente. Evita la casa genérica de los logos inmobiliarios: identifica un software de gestión.
-- **Implementación:** SVG en código, `frontend/components/brand/logo.tsx` (`LogoMark` isotipo, `Logo` isotipo + "InmoPanel" + "by C&C"). Usa los tokens del tema (claro y oscuro).
+- **Implementación:** SVG en código, `frontend/components/brand/logo.tsx` (`LogoMark` isotipo, `Logo` isotipo + "InmoPanel" + "by SEISE"). Usa los tokens del tema (claro y oscuro).
 - **Copias con colores fijos** (mantenerlas sincronizadas con la geometría de `LOGO_PATHS`): favicon `frontend/app/icon.svg`, ícono de aplicación `frontend/app/apple-icon.tsx` (PNG 180×180), imagen para compartir `frontend/app/opengraph-image.tsx` (1200×630).
 - Tamaño mínimo legible: 16 px (favicon). Sobre fondo de marca se usa solo el isotipo.
 
@@ -84,5 +87,5 @@ Motivo: los CRM del rubro usan azules corporativos; el verde petróleo transmite
 ## Restricciones
 
 - No usar los nombres anteriores en nada visible.
-- No poner "C&C" por encima o al mismo nivel visual que "InmoPanel".
+- No poner "SEISE" por encima o al mismo nivel visual que "InmoPanel".
 - No presentar valores de referencia (precios en USD, límites de WhatsApp) como definitivos u oficiales de terceros.

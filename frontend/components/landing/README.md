@@ -1,6 +1,6 @@
 # Landing comercial
 
-Página de inicio pública de InmoPanel by C&C (`app/page.tsx`). Identidad en `docs/BRAND.md`.
+Página de inicio pública de InmoPanel by SEISE (`app/page.tsx`). Identidad en `docs/BRAND.md`.
 
 | Archivo | Qué tiene |
 |---|---|
@@ -11,7 +11,7 @@ Página de inicio pública de InmoPanel by C&C (`app/page.tsx`). Identidad en `d
 
 ## Canal de demo
 
-WhatsApp comercial de C&C, +54 9 2257 52-9684 (definido el 03/11/2026): `DEMO_WHATSAPP_NUMBER` en `config.ts`. Todos los "Solicitar una demo" abren `wa.me` en otra pestaña con un mensaje precargado. Si `landingLinks.demo` vuelve a `null`, los botones llevan a `#demo`, que avisa que pronto se podrá coordinar.
+WhatsApp comercial de SEISE, +54 9 2257 41-1353 (definido el 03/11/2026): `DEMO_WHATSAPP_NUMBER` en `config.ts`. Todos los "Solicitar una demo" abren `wa.me` en otra pestaña con un mensaje precargado. Si `landingLinks.demo` vuelve a `null`, los botones llevan a `#demo`, que avisa que pronto se podrá coordinar.
 
 ## Reglas
 

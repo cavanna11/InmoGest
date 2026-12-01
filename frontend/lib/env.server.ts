@@ -10,7 +10,7 @@ const serverEnvSchema = z.object({
 
 /**
  * Registro público de inmobiliarias (/registro). Cerrado salvo REGISTRATION_OPEN=true: durante la beta
- * cerrada (ADR 0010) las cuentas las da de alta C&C con `npm run beta -- access`. CI lo abre para los E2E.
+ * cerrada (ADR 0010) las cuentas las da de alta SEISE con `npm run beta -- access`. CI lo abre para los E2E.
  */
 export async function isRegistrationOpen(): Promise<boolean> {
   // Se lee en cada pedido, no al prerenderizar: el valor del build no queda fijo en la página.

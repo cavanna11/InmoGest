@@ -8,9 +8,9 @@ import { Badge } from '@/components/ui/surfaces.tsx';
 import { signOutAction } from '@/modules/auth/actions.ts';
 import { PlatformTabs } from '@/modules/platform/nav.tsx';
 
-export const metadata: Metadata = { title: { default: 'Súper panel', template: '%s · Súper panel C&C' }, robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: { default: 'Súper panel', template: '%s · Súper panel SEISE' }, robots: { index: false, follow: false } };
 
-// Súper panel de C&C (CU-15). El acceso lo decide la base; cada página verifica el rol y responde
+// Súper panel de SEISE (CU-15). El acceso lo decide la base; cada página verifica el rol y responde
 // "no encontrada" a quien no lo tiene, sin mostrar este encabezado con datos.
 export default function PlatformLayout({ children }: LayoutProps<'/plataforma'>) {
   return (

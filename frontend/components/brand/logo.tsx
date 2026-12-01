@@ -34,7 +34,7 @@ export function LogoMark({ className, title }: { className?: string; title?: str
   );
 }
 
-/** Logo completo: isotipo + "InmoPanel" protagonista + "by C&C" en segundo plano. */
+/** Logo completo: isotipo + "InmoPanel" protagonista + "by SEISE" en segundo plano. */
 export function Logo({ className, size = 'md', showCompany = true }: { className?: string; size?: 'sm' | 'md' | 'lg'; showCompany?: boolean }) {
   const mark = { sm: 'size-6', md: 'size-8', lg: 'size-10' }[size];
   const word = { sm: 'text-sm', md: 'text-base', lg: 'text-xl' }[size];
