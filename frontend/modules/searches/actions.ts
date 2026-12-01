@@ -84,6 +84,25 @@ export async function moveStageAction(formData: FormData): Promise<void> {
   revalidatePath(`/panel/busquedas/${searchId.data}`);
 }
 
+/**
+ * Mover desde el tablero (sin recargar y con "Deshacer"): la misma llamada que moveStageAction, pero
+ * devuelve el resultado para poder avisar si la base la rechaza.
+ */
+export async function moveSearchStageAction(searchIdRaw: string, stageIdRaw: string): Promise<FormState> {
+  const { error: contextError } = await writeContext();
+  if (contextError) return fail(contextError);
+  const searchId = uuid.safeParse(searchIdRaw);
+  const stageId = uuid.safeParse(stageIdRaw);
+  if (!searchId.success || !stageId.success) return fail('No se pudo mover la búsqueda.');
+  const supabase = await createClient();
+  const { error } = await supabase.rpc('move_search_stage', { p_search_id: searchId.data, p_stage_id: stageId.data });
+  if (error) return fail(translateDbError(error).error.message);
+  revalidatePath('/panel/oportunidades');
+  revalidatePath('/panel/busquedas');
+  revalidatePath(`/panel/busquedas/${searchId.data}`);
+  return done('Búsqueda movida.');
+}
+
 /** Estado de una coincidencia: vista, enviada o descartada. */
 export async function setMatchStatusAction(formData: FormData): Promise<void> {
   const { organization, error: contextError } = await writeContext();

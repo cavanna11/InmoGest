@@ -79,6 +79,7 @@ Al agregar con el CLI (`npx shadcn@latest add <componente> -c frontend`):
   - **Vista "Para retomar"** (`?vista=retomar`): misma regla que el bloque de Hoy.
   - **Ficha:** acciones arriba, teléfonos que se tocan para llamar y emails para escribir. Quitar un teléfono o un email se puede deshacer. En el celular, barra fija con Llamar y Agendar visita.
   - **Formularios:** validación en el campo (`hooks/use-field-validation.ts`, compartido con Propiedades). Los datos son del cliente, así que no se autocompletan con los propios.
+- **Oportunidades** (`modules/searches/pipeline-board.tsx`): tablero por etapas. Cada tarjeta se mueve con "Mover a…" o con las flechas a la etapa vecina, al instante (`useOptimistic`), sin recargar y con "Deshacer". En el celular las columnas se deslizan de costado, una por pantalla. Arrastrar no está (necesitaría `@dnd-kit`).
 - **Código de propiedad:** `PropertyCode` (`components/ui/property-code.tsx`) lo muestra con forma de llavero. Es el elemento propio del panel para reconocer una propiedad.
 - **Carga:** `PageSkeleton` (`components/ui/page-skeleton.tsx`) con la forma del contenido, en lugar de un "Cargando…" suelto.
 

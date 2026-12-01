@@ -1,14 +1,16 @@
-import { Settings } from 'lucide-react';
+import { Settings, SquareKanban } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Suspense } from 'react';
 import { Button } from '@/components/ui/button.tsx';
-import { Select } from '@/components/ui/form-controls.tsx';
+import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty.tsx';
 import { PageHeader } from '@/components/ui/page-header.tsx';
-import { Badge, Card, CardTitle } from '@/components/ui/surfaces.tsx';
+import { Card, CardTitle } from '@/components/ui/surfaces.tsx';
 import { requireActiveOrganization } from '@/lib/tenant.ts';
+import { cn } from '@/lib/utils.ts';
 import { getActiveMembers } from '@/modules/contacts/queries.ts';
-import { moveStageAction } from '@/modules/searches/actions.ts';
+import { OPERATION_LABELS, TYPE_LABELS } from '@/modules/properties/labels.ts';
+import { PipelineBoard } from '@/modules/searches/pipeline-board.tsx';
 import { budgetLabel } from '@/modules/searches/format.ts';
 import { boardSearches, getPipelineMetrics, getStages } from '@/modules/searches/queries.ts';
 import { PageSkeleton } from '@/components/ui/page-skeleton.tsx';
@@ -40,18 +42,29 @@ async function Board({ searchParams }: { searchParams: Promise<Record<string, st
   const usedStages = new Set(searches.map((search) => search.stage_id));
   // Las etapas desactivadas solo se muestran si todavía tienen búsquedas.
   const columns = stages.filter((stage) => stage.is_active || usedStages.has(stage.id));
-  const selectable = stages.filter((stage) => stage.is_active);
   const names = new Map(members.map((member) => [member.userId, member.name]));
 
   return (
     <>
       <div className="flex flex-wrap items-center gap-2">
-        <Button asChild variant={onlyMine ? 'outline' : 'secondary'} size="sm">
-          <Link href="/panel/oportunidades">Todo el equipo</Link>
-        </Button>
-        <Button asChild variant={onlyMine ? 'secondary' : 'outline'} size="sm">
-          <Link href="/panel/oportunidades?vista=mias">Mis búsquedas</Link>
-        </Button>
+        <nav aria-label="De quién" className="inline-flex rounded-lg bg-muted p-1">
+          {[
+            { href: '/panel/oportunidades', label: 'Todo el equipo', current: !onlyMine },
+            { href: '/panel/oportunidades?vista=mias', label: 'Mis búsquedas', current: onlyMine },
+          ].map((tab) => (
+            <Link
+              key={tab.href}
+              href={tab.href}
+              aria-current={tab.current ? 'page' : undefined}
+              className={cn(
+                'inline-flex h-9 items-center rounded-md px-3 text-sm font-medium transition-colors',
+                tab.current ? 'bg-surface text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground',
+              )}
+            >
+              {tab.label}
+            </Link>
+          ))}
+        </nav>
         {organization.isOwner ? (
           <Button asChild variant="ghost" size="sm" className="ml-auto">
             <Link href="/panel/oportunidades/etapas">
@@ -61,55 +74,47 @@ async function Board({ searchParams }: { searchParams: Promise<Record<string, st
         ) : null}
       </div>
 
-      <div className="-mx-4 overflow-x-auto px-4 pb-2 sm:mx-0 sm:px-0">
-        <ol className="flex gap-3" style={{ minWidth: `${columns.length * 15}rem` }}>
-          {columns.map((stage) => {
-            const cards = searches.filter((search) => search.stage_id === stage.id);
-            return (
-              <li key={stage.id} className="flex w-60 shrink-0 flex-col gap-2 rounded-lg bg-muted p-3">
-                <h2 className="flex items-center justify-between gap-2 text-sm font-semibold">
-                  <span className="flex items-center gap-2">
-                    <span aria-hidden="true" className={`size-2 rounded-full ${stage.kind === 'won' ? 'bg-success' : stage.kind === 'lost' ? 'bg-muted-foreground' : 'bg-primary'}`} />
-                    {stage.name}
-                  </span>
-                  <Badge>{cards.length}</Badge>
-                </h2>
-                {!stage.is_active ? <p className="text-xs text-muted-foreground">Etapa desactivada</p> : null}
-                {cards.map((search) => {
-                  const matches = search.match_results.filter((match) => !match.stale && match.status !== 'dismissed').length;
-                  return (
-                    <article key={search.id} className="grid gap-2 rounded-md border border-border bg-surface p-3">
-                      <Link href={`/panel/busquedas/${search.id}`} className="text-sm font-semibold hover:text-primary">
-                        {search.contacts?.full_name ?? 'Contacto'}
-                      </Link>
-                      <p className="text-xs text-muted-foreground">{budgetLabel(search.budget_min, search.budget_max, search.currency)}</p>
-                      <p className="flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
-                        {search.assigned_user_id ? (names.get(search.assigned_user_id) ?? 'Ex miembro') : 'Sin asignar'}
-                        {matches > 0 ? <Badge variant="highlight">{matches} coinc.</Badge> : null}
-                      </p>
-                      {organization.canWrite ? (
-                        <form action={moveStageAction} className="flex gap-1">
-                          <input type="hidden" name="searchId" value={search.id} />
-                          <Select name="stageId" defaultValue={search.stage_id} aria-label={`Etapa de ${search.contacts?.full_name ?? 'la búsqueda'}`} className="h-8 px-2 text-xs">
-                            {selectable.map((option) => (
-                              <option key={option.id} value={option.id}>
-                                {option.name}
-                              </option>
-                            ))}
-                          </Select>
-                          <Button type="submit" variant="outline" size="sm" className="h-8 px-2 text-xs">
-                            Mover
-                          </Button>
-                        </form>
-                      ) : null}
-                    </article>
-                  );
-                })}
-              </li>
-            );
-          })}
-        </ol>
-      </div>
+      {searches.length === 0 ? (
+        <Empty className="border border-border bg-surface">
+          <EmptyHeader>
+            <EmptyMedia variant="icon">
+              <SquareKanban aria-hidden="true" />
+            </EmptyMedia>
+            <EmptyTitle>{onlyMine ? 'No tenés búsquedas a tu cargo' : 'Todavía no hay oportunidades'}</EmptyTitle>
+            <EmptyDescription>
+              Cada vez que cargás qué busca un cliente, aparece acá y la vas pasando de etapa a medida que avanza: primer contacto, visita, reserva…
+            </EmptyDescription>
+          </EmptyHeader>
+          {organization.canWrite ? (
+            <EmptyContent>
+              <Button asChild>
+                <Link href="/panel/busquedas/nueva">Cargar una búsqueda</Link>
+              </Button>
+            </EmptyContent>
+          ) : null}
+        </Empty>
+      ) : (
+      <PipelineBoard
+        canWrite={organization.canWrite}
+        stages={columns.map((stage) => ({ id: stage.id, name: stage.name, kind: stage.kind, active: stage.is_active }))}
+        cards={searches.map((search) => ({
+          id: search.id,
+          stageId: search.stage_id,
+          contactId: search.contacts?.id ?? null,
+          name: search.contacts?.full_name ?? 'Contacto',
+          budget: budgetLabel(search.budget_min, search.budget_max, search.currency),
+          detail: [
+            OPERATION_LABELS[search.operation],
+            search.property_types.map((type) => TYPE_LABELS[type]).join(', '),
+            search.client_search_locations.map((location) => location.name).join(', '),
+          ]
+            .filter(Boolean)
+            .join(' · '),
+          assignee: search.assigned_user_id ? (names.get(search.assigned_user_id) ?? 'Ex miembro') : 'Sin asignar',
+          matches: search.match_results.filter((match) => !match.stale && match.status !== 'dismissed').length,
+        }))}
+      />
+      )}
 
       {organization.isOwner && metrics.length > 0 ? (
         <Card>
