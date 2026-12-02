@@ -31,6 +31,14 @@ docker inspect <contenedor-de-traefik> --format '{{json .Args}}'
 docker inspect <contenedor-de-traefik> --format '{{json .NetworkSettings.Networks}}'
 ```
 
+**Relevado el 02/12/2026 (solo lectura, desde el Docker manager de Hostinger)** en `sacia.tech.hstgr`: el proyecto `n8n` incluye su propio Traefik (`n8n-traefik-1`, puertos 80 y 443) con `--entrypoints.websecure.address=:443` y `--certificatesresolvers.mytlschallenge...`. Además existe otro proyecto, `evolution` (3 contenedores), ajeno a InmoPanel: no tocarlo. Valores a usar:
+
+- `TRAEFIK_ENTRYPOINT=websecure` y `TRAEFIK_CERTRESOLVER=mytlschallenge`.
+- `TRAEFIK_NETWORK`: la plantilla no define redes propias, así que debería ser `n8n_default`. **Sin confirmar:** verificar con `docker network ls` antes de instalar.
+- Ojo: Traefik emite certificados con el desafío TLS (puerto 443), así que `wa.seise.com.ar` tiene que resolver a `187.77.244.7` antes de levantar Evolution. Y ese Traefik pertenece al proyecto n8n: si se baja o se recrea ese proyecto, Evolution queda sin HTTPS.
+
+Cómo se averiguan, por si cambian:
+
 - `TRAEFIK_CERTRESOLVER`: el nombre que aparece en `--certificatesresolvers.<nombre>.acme...`. En la plantilla de n8n de Hostinger suele ser `mytlschallenge`, pero hay que confirmarlo.
 - `TRAEFIK_ENTRYPOINT`: el nombre de `--entrypoints.<nombre>.address=:443`. Por defecto, `websecure`. Si el Traefik solo define un punto de entrada para 443 con otro nombre (por ejemplo `https`), usar ese.
 - `TRAEFIK_NETWORK`: el nombre de la red que figura en la salida de la última orden (por ejemplo `root_default`).
