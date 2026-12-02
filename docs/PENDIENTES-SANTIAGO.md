@@ -44,7 +44,7 @@ La conexión, la publicación y la sincronización ya están programadas (ADR 00
 
 - [ ] **Hacer revisar los términos y la privacidad por un profesional.** La versión `beta-1` está publicada, pero nadie con matrícula la revisó.
 - [ ] **Definir el plazo de conservación frente a "Eliminar para siempre".** Los términos dicen que los datos se conservan un año, y el súper panel permite borrarlos antes. Tenés que definir si eso es aceptable o si hay que ajustar el texto.
-- [ ] **Crear `app.seise.com.ar`** en la zona DNS de DonWeb, apuntando a Vercel (primero agregá el dominio en Vercel y copiá el valor que te muestra). `wa` ya está creado. Seguí "Dominio y subdominios" de `docs/DEPLOYMENT.md`. Sin dominio verificado no hay email transaccional y el registro público sigue cerrado.
+- [ ] **Confirmar que `wa.seise.com.ar` se publique** (está cargado en DonWeb hacia el VPS; el 02/12 los servidores todavía respondían "no existe"). `app.seise.com.ar` ya está creado y agregado en Vercel. Seguí "Dominio y subdominios" de `docs/DEPLOYMENT.md`. Sin dominio verificado no hay email transaccional y el registro público sigue cerrado.
 
 ## Decisiones del PRD que siguen abiertas
 
