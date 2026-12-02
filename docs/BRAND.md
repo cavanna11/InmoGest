@@ -51,7 +51,7 @@ InmoPanel centraliza y organiza la operación comercial de una inmobiliaria: con
 
 ## Dominio
 
-- Vigente: `seise.com.ar`, dominio de SEISE (activo desde el 02/12/2026). InmoPanel vivirá en subdominios: `app.seise.com.ar` (panel y páginas públicas) y `wa.seise.com.ar` (Evolution). **Los subdominios todavía no están creados y el DNS no resolvía al 02/12/2026.**
+- Vigente: `seise.com.ar`, dominio de SEISE (activo desde el 02/12/2026). InmoPanel vivirá en subdominios: `app.seise.com.ar` (panel y páginas públicas) y `wa.seise.com.ar` (Evolution). **Al 02/12/2026 existe `wa` (apunta al VPS); `app` todavía no está creado.** La raíz `seise.com.ar` es para la landing de SEISE.
 - `inmopanel.com.ar` (y a futuro `inmopanel.com` o `inmopanel.ai`) sigue sin comprarse. Si se compra, es una migración aparte.
 - No usar los subdominios en configuraciones ni enlaces hasta verificar que resuelven. Pasos: `docs/DEPLOYMENT.md`, "Dominio y subdominios".
 

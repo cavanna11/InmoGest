@@ -16,7 +16,7 @@ Local → CI → Staging → Production
 | Staging | Vercel Preview (por rama/PR) | Proyecto Supabase de **staging** **[A CONFIRMAR: proyecto separado o reutilizar desarrollo, por costo]** | Instancia de Evolution de prueba con número de prueba | Validación antes de producción. |
 | Production | Vercel Production | Proyecto Supabase de **producción** (región São Paulo) | VPS de producción (Evolution + worker) | Clientes reales. |
 
-Dominios: `seise.com.ar` (activo desde el 02/12/2026). Panel y páginas públicas en `app.seise.com.ar` y WhatsApp (Evolution) en `wa.seise.com.ar`. **Los registros todavía no están creados y el DNS no resolvía al 02/12/2026**; mientras tanto, la app usa el dominio por defecto de Vercel.
+Dominios: `seise.com.ar` (activo desde el 02/12/2026). Panel y páginas públicas en `app.seise.com.ar` y WhatsApp (Evolution) en `wa.seise.com.ar`. **El DNS está en DonWeb; al 02/12/2026 existe `wa` y falta `app`**; mientras tanto, la app usa el dominio por defecto de Vercel.
 
 ## Vercel (configuración del proyecto)
 
@@ -46,7 +46,7 @@ La beta usa el proyecto de Supabase de **desarrollo** y el deploy de producción
 
 ## Dominio y subdominios (`seise.com.ar`)
 
-El dominio `seise.com.ar` es de SEISE y está activo. Al 02/12/2026 una consulta DNS sobre `seise.com.ar` devolvía error de servidor (desde el DNS de la red y desde 8.8.8.8 y 1.1.1.1): faltan los servidores de nombres delegados o la zona con sus registros, en el proveedor donde se registró el dominio. InmoPanel va en subdominios, así `seise.com.ar` queda libre para la web de la empresa y otros productos:
+El dominio `seise.com.ar` es de SEISE y está activo. Está registrado en DonWeb, con sus nameservers (`ns1.donweb.com` y `ns2.donweb.com`) y la zona DNS ahí. El 02/12/2026 la zona no existía y por eso el dominio daba error de servidor DNS; se creó ese día. Registros de la zona al 02/12/2026: `@` (raíz) A `216.198.79.1`, `www` CNAME a la raíz, `wa` A `187.77.244.7` (VPS). La raíz queda para la landing de SEISE. InmoPanel va en subdominios, así `seise.com.ar` queda libre para la web de la empresa y otros productos:
 
 | Subdominio | Destino | Uso |
 |---|---|---|
