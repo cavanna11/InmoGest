@@ -1,0 +1,22 @@
+# Para un VPS dedicado, sin otro proxy en los puertos 80 y 443: levanta Caddy, que consigue el certificado HTTPS solo.
+# Si el VPS ya tiene Traefik (u otro proxy en esos puertos), usar docker-compose.traefik.yml en su lugar.
+services:
+  caddy:
+    image: caddy:2.10-alpine
+    restart: always
+    mem_limit: 128m
+    ports:
+      - '80:80'
+      - '443:443'
+    environment:
+      EVOLUTION_DOMAIN: ${EVOLUTION_DOMAIN:?Falta EVOLUTION_DOMAIN}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - evolution
+
+volumes:
+  caddy_data:
+  caddy_config:

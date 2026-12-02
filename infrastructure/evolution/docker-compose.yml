@@ -1,29 +1,19 @@
 # VPS de InmoPanel: Evolution API v2.3.7 (con su Postgres y Redis) y el worker.
-# Evolution, Postgres y Redis no publican puertos: Evolution se expone solo por el proxy con TLS (Caddy).
+# Este archivo no incluye proxy: Evolution, Postgres y Redis no publican puertos.
+# El acceso por HTTPS lo agrega un segundo archivo, según el VPS (se elige con COMPOSE_FILE en .env):
+#   - docker-compose.traefik.yml: VPS que ya tiene Traefik (por ejemplo, el de la plantilla de n8n de Hostinger).
+#   - docker-compose.caddy.yml:   VPS dedicado, sin otro proxy en los puertos 80 y 443.
 # Guía: infrastructure/evolution/README.md
 name: inmopanel
 
 services:
-  caddy:
-    image: caddy:2.10-alpine
-    restart: always
-    ports:
-      - '80:80'
-      - '443:443'
-    environment:
-      EVOLUTION_DOMAIN: ${EVOLUTION_DOMAIN:?Falta EVOLUTION_DOMAIN}
-    volumes:
-      - ./Caddyfile:/etc/caddy/Caddyfile:ro
-      - caddy_data:/data
-      - caddy_config:/config
-    depends_on:
-      - evolution
-
   evolution:
     image: evoapicloud/evolution-api:v2.3.7
     restart: always
+    # Tope de memoria para que, si el VPS se comparte, Evolution no deje sin RAM a los demás servicios.
+    mem_limit: 3g
     environment:
-      SERVER_URL: https://${EVOLUTION_DOMAIN}
+      SERVER_URL: https://${EVOLUTION_DOMAIN:?Falta EVOLUTION_DOMAIN}
       AUTHENTICATION_API_KEY: ${EVOLUTION_API_KEY:?Falta EVOLUTION_API_KEY}
       DATABASE_PROVIDER: postgresql
       DATABASE_CONNECTION_URI: postgresql://evolution:${EVOLUTION_DB_PASSWORD:?Falta EVOLUTION_DB_PASSWORD}@postgres:5432/evolution?schema=evolution_api
@@ -45,6 +35,7 @@ services:
   postgres:
     image: postgres:17-alpine
     restart: always
+    mem_limit: 512m
     environment:
       POSTGRES_DB: evolution
       POSTGRES_USER: evolution
@@ -60,6 +51,7 @@ services:
   redis:
     image: redis:7-alpine
     restart: always
+    mem_limit: 256m
     command: redis-server --appendonly yes
     volumes:
       - redis_data:/data
@@ -69,6 +61,7 @@ services:
       context: ../..
       dockerfile: infrastructure/evolution/worker.Dockerfile
     restart: always
+    mem_limit: 512m
     environment:
       NEXT_PUBLIC_SUPABASE_URL: ${NEXT_PUBLIC_SUPABASE_URL:?Falta NEXT_PUBLIC_SUPABASE_URL}
       SUPABASE_SECRET_KEY: ${SUPABASE_SECRET_KEY:?Falta SUPABASE_SECRET_KEY}
@@ -79,8 +72,6 @@ services:
       - evolution
 
 volumes:
-  caddy_data:
-  caddy_config:
   evolution_instances:
   postgres_data:
   redis_data:

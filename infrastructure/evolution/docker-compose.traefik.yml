@@ -1,0 +1,22 @@
+# Publica Evolution por el Traefik que ya corre en el VPS (por ejemplo, el de la plantilla de n8n de Hostinger).
+# Traefik detecta el contenedor por las etiquetas y pide el certificado HTTPS (Let's Encrypt) para EVOLUTION_DOMAIN.
+# No abre puertos nuevos ni levanta otro proxy. Los valores de red, puntos de entrada y resolvedor de certificados
+# tienen que coincidir con los de ese Traefik: ver "Cómo averiguarlos" en infrastructure/evolution/README.md.
+services:
+  evolution:
+    networks:
+      - default
+      - traefik
+    labels:
+      traefik.enable: 'true'
+      traefik.docker.network: ${TRAEFIK_NETWORK:?Falta TRAEFIK_NETWORK}
+      traefik.http.routers.inmopanel-evolution.rule: Host(`${EVOLUTION_DOMAIN}`)
+      traefik.http.routers.inmopanel-evolution.entrypoints: ${TRAEFIK_ENTRYPOINT:-websecure}
+      traefik.http.routers.inmopanel-evolution.tls: 'true'
+      traefik.http.routers.inmopanel-evolution.tls.certresolver: ${TRAEFIK_CERTRESOLVER:?Falta TRAEFIK_CERTRESOLVER}
+      traefik.http.services.inmopanel-evolution.loadbalancer.server.port: '8080'
+
+networks:
+  traefik:
+    external: true
+    name: ${TRAEFIK_NETWORK}
