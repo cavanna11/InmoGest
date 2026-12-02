@@ -468,7 +468,7 @@ Esta lista es un requisito funcional del producto, **no** asesoramiento legal. L
 - **Descriptor:** "Gestión inmobiliaria inteligente". **Frase complementaria:** "Todo tu negocio inmobiliario, en un solo lugar."
 - **Posicionamiento:** plataforma integral para centralizar y gestionar la operación de la inmobiliaria (contactos, conversaciones, propiedades, búsquedas, oportunidades, agenda, seguimiento y automatizaciones). No se presenta como una agenda de propiedades ni como un CRM genérico.
 - **Nombres anteriores:** "InmoGest" (y variantes como "InmoGestión") fueron nombres provisionales; son históricos y no se usan comercialmente. Persisten solo en identificadores técnicos internos (`docs/BRAND.md`).
-- **Dominio:** `seise.com.ar` (de SEISE; contratado el 01/12/2026, registro en proceso de verificación), con InmoPanel previsto en `app.seise.com.ar` y Evolution en `wa.seise.com.ar`; DNS todavía sin configurar. `inmopanel.com.ar`, `inmopanel.com` e `inmopanel.ai` quedan como opciones futuras, sin comprar.
+- **Dominio:** `seise.com.ar` (de SEISE; activo desde el 02/12/2026), con InmoPanel previsto en `app.seise.com.ar` y Evolution en `wa.seise.com.ar`; DNS todavía sin resolver ni subdominios creados. `inmopanel.com.ar`, `inmopanel.com` e `inmopanel.ai` quedan como opciones futuras, sin comprar.
 - La identidad visual (logo, paleta, tipografía) no está cerrada.
 - Pendiente de validación: compra del dominio, disponibilidad de marca (INPI) y posibles conflictos comerciales o marcarios del nombre InmoPanel.
 

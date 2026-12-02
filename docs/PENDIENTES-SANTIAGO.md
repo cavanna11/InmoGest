@@ -17,7 +17,7 @@ Lo que solo podés hacer vos. Lo demás lo avanza el desarrollo. Última actuali
 La conexión por QR, la bandeja y el worker ya están programados y probados contra un Evolution de prueba, no contra WhatsApp real. Hasta que hagas esto, la pantalla de WhatsApp avisa que no está habilitado.
 
 - [ ] **Contratar el VPS** con Docker y al menos 2 GB de RAM. Es lo que más traba el producto: sin esto no hay conexión por QR real.
-- [ ] **Crear el registro DNS `wa.seise.com.ar`** (cuando el registro de `seise.com.ar` esté completo) (tipo A, hacia la IP del VPS). Hace falta para el certificado TLS. El VPS actual (KVM 2, 8 GB) alcanza para empezar con unas 5 inmobiliarias; confirmá el consumo real con `docker stats` (ver `docs/DEPLOYMENT.md`, "VPS de WhatsApp").
+- [ ] **Crear el registro DNS `wa.seise.com.ar`** (cuando `seise.com.ar` ya resuelva) (tipo A, hacia la IP del VPS). Hace falta para el certificado TLS. El VPS actual (KVM 2, 8 GB) alcanza para empezar con unas 5 inmobiliarias; confirmá el consumo real con `docker stats` (ver `docs/DEPLOYMENT.md`, "VPS de WhatsApp").
 - [ ] **Instalar siguiendo `infrastructure/evolution/README.md`.** Esos archivos todavía no se probaron en un VPS real. Si preferís, dame acceso y lo hacemos juntos.
 - [ ] **Cargar las variables** en Vercel y en el VPS, sin pasármelas por el chat: `EVOLUTION_API_URL` y `EVOLUTION_API_KEY`.
 - [ ] **Confirmar en Vercel que `NEXT_PUBLIC_APP_URL` tenga la URL pública de la app.** Con esa URL se arman los avisos de Evolution y los links de las fichas.
@@ -44,7 +44,7 @@ La conexión, la publicación y la sincronización ya están programadas (ADR 00
 
 - [ ] **Hacer revisar los términos y la privacidad por un profesional.** La versión `beta-1` está publicada, pero nadie con matrícula la revisó.
 - [ ] **Definir el plazo de conservación frente a "Eliminar para siempre".** Los términos dicen que los datos se conservan un año, y el súper panel permite borrarlos antes. Tenés que definir si eso es aceptable o si hay que ajustar el texto.
-- [ ] **Esperar que se complete el registro de `seise.com.ar`** (hoy en verificación) y después configurar el DNS de `app.seise.com.ar`. Seguí "Dominio y subdominios" de `docs/DEPLOYMENT.md`. Sin dominio verificado no hay email transaccional y el registro público sigue cerrado.
+- [ ] **Configurar el DNS de `seise.com.ar`** en el proveedor donde lo registraste: hoy no resuelve. Después creá `app.seise.com.ar`. Seguí "Dominio y subdominios" de `docs/DEPLOYMENT.md`. Sin dominio verificado no hay email transaccional y el registro público sigue cerrado.
 
 ## Decisiones del PRD que siguen abiertas
 
