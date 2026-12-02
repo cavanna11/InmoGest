@@ -4,7 +4,7 @@
 
 InmoPanel es la plataforma SaaS multi-tenant de gestión inmobiliaria desarrollada por **SEISE**. Centraliza la operación de la inmobiliaria: contactos, conversaciones de WhatsApp, propiedades, búsquedas y matching automático, oportunidades y embudo comercial, agenda, seguimiento de clientes y automatizaciones. Las inmobiliarias se registran solas y prueban gratis 14 días. Mercado: Latinoamérica; el MVP se enfoca en Argentina.
 
-- Dominio: `seise.com.ar` (activo; DNS en DonWeb). `app.seise.com.ar` (app) ya apunta a Vercel; `wa.seise.com.ar` (WhatsApp) está cargado hacia el VPS pero falta que DonWeb lo publique (verificar con una consulta DNS) (`docs/DEPLOYMENT.md`).
+- Dominio: `seise.com.ar` (activo; DNS en DonWeb). Landing de InmoPanel en `inmopanel.seise.com.ar` y panel de los clientes en `app.inmopanel.seise.com.ar` (ambos hacia Vercel); WhatsApp (Evolution) en `wa.seise.com.ar` hacia el VPS. Verificar cada uno con una consulta DNS antes de afirmar que funciona (`docs/DEPLOYMENT.md`).
 - "InmoGest" es el nombre histórico del proyecto: sobrevive solo en identificadores técnicos internos (nombre del repositorio y de la carpeta, paquetes `@inmogest/*`). Ver `docs/BRAND.md`.
 
 Proyecto creado a partir del Estándar de Vibe Coding 1.0 (ver `STANDARD.md`). Instrucciones para agentes de IA: `AGENTS.md` (Claude Code lo lee a través de `CLAUDE.md`).

@@ -468,7 +468,7 @@ Esta lista es un requisito funcional del producto, **no** asesoramiento legal. L
 - **Descriptor:** "Gestión inmobiliaria inteligente". **Frase complementaria:** "Todo tu negocio inmobiliario, en un solo lugar."
 - **Posicionamiento:** plataforma integral para centralizar y gestionar la operación de la inmobiliaria (contactos, conversaciones, propiedades, búsquedas, oportunidades, agenda, seguimiento y automatizaciones). No se presenta como una agenda de propiedades ni como un CRM genérico.
 - **Nombres anteriores:** "InmoGest" (y variantes como "InmoGestión") fueron nombres provisionales; son históricos y no se usan comercialmente. Persisten solo en identificadores técnicos internos (`docs/BRAND.md`).
-- **Dominio:** `seise.com.ar` (de SEISE; activo desde el 02/12/2026), con InmoPanel previsto en `app.seise.com.ar` y Evolution en `wa.seise.com.ar`; DNS en DonWeb: `wa` ya creado, `app` pendiente. La raíz es para la landing de SEISE. `inmopanel.com.ar`, `inmopanel.com` e `inmopanel.ai` quedan como opciones futuras, sin comprar.
+- **Dominio:** `seise.com.ar` (de SEISE; activo desde el 02/12/2026), con la landing de InmoPanel en `inmopanel.seise.com.ar`, el panel de los clientes en `app.inmopanel.seise.com.ar` y Evolution en `wa.seise.com.ar`; DNS en DonWeb. La raíz es para la landing de SEISE. `inmopanel.com.ar`, `inmopanel.com` e `inmopanel.ai` quedan como opciones futuras, sin comprar.
 - La identidad visual (logo, paleta, tipografía) no está cerrada.
 - Pendiente de validación: compra del dominio, disponibilidad de marca (INPI) y posibles conflictos comerciales o marcarios del nombre InmoPanel.
 
@@ -494,5 +494,5 @@ Esta lista es un requisito funcional del producto, **no** asesoramiento legal. L
 10. En solo lectura, si un mensaje entrante de un número nuevo crea el contacto.
 11. Si existen otros usuarios de SEISE con acceso al panel de superadministrador y con qué permisos.
 12. Redacción legal definitiva de términos y condiciones y política de privacidad (revisión profesional).
-13. ~~Nombre comercial~~ (resuelto: InmoPanel by SEISE). Pendientes: configurar el DNS de `app.seise.com.ar` y `wa.seise.com.ar`, registro de marca (INPI) e identidad visual definitiva.
+13. ~~Nombre comercial~~ (resuelto: InmoPanel by SEISE). Pendientes: confirmar la publicación del DNS de `inmopanel`, `app.inmopanel` y `wa` bajo `seise.com.ar`, registro de marca (INPI) e identidad visual definitiva.
 14. Adaptación a otros países de Latinoamérica (monedas, teléfonos, medios de cobro, normativa de datos): alcance y momento.

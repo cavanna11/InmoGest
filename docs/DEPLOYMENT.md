@@ -16,7 +16,7 @@ Local → CI → Staging → Production
 | Staging | Vercel Preview (por rama/PR) | Proyecto Supabase de **staging** **[A CONFIRMAR: proyecto separado o reutilizar desarrollo, por costo]** | Instancia de Evolution de prueba con número de prueba | Validación antes de producción. |
 | Production | Vercel Production | Proyecto Supabase de **producción** (región São Paulo) | VPS de producción (Evolution + worker) | Clientes reales. |
 
-Dominios: `seise.com.ar` (activo desde el 02/12/2026). Panel y páginas públicas en `app.seise.com.ar` y WhatsApp (Evolution) en `wa.seise.com.ar`. **El DNS está en DonWeb; al 02/12/2026 `app` resuelve a Vercel y `wa` está cargado pero todavía no se publicaba**; mientras tanto, la app usa el dominio por defecto de Vercel.
+Dominios: `seise.com.ar` (activo desde el 02/12/2026). Landing de InmoPanel en `inmopanel.seise.com.ar`, panel y páginas públicas en `app.inmopanel.seise.com.ar` y WhatsApp (Evolution) en `wa.seise.com.ar`. **El DNS está en DonWeb y los registros se publican con demora**; mientras tanto, la app usa el dominio por defecto de Vercel.
 
 ## Vercel (configuración del proyecto)
 
@@ -46,14 +46,15 @@ La beta usa el proyecto de Supabase de **desarrollo** y el deploy de producción
 
 ## Dominio y subdominios (`seise.com.ar`)
 
-El dominio `seise.com.ar` es de SEISE y está activo. Está registrado en DonWeb, con sus nameservers (`ns1.donweb.com` y `ns2.donweb.com`) y la zona DNS ahí. El 02/12/2026 la zona no existía y por eso el dominio daba error de servidor DNS; se creó ese día. Registros de la zona al 02/12/2026: `@` (raíz) A `216.198.79.1`, `www` CNAME a la raíz, `wa` A `187.77.244.7` (VPS), `app` CNAME `e4b64d8da0c99adf.vercel-dns-017.com` (Vercel, agregado al proyecto `inmogest` en Production). Pendiente: `wa` figura en la zona, pero los servidores de DonWeb respondían "no existe" y el TXT de Google tampoco se publicaba: parece un retraso de sincronización de DonWeb; si persiste, pedir soporte. La raíz queda para la landing de SEISE. InmoPanel va en subdominios, así `seise.com.ar` queda libre para la web de la empresa y otros productos:
+El dominio `seise.com.ar` es de SEISE y está activo. Está registrado en DonWeb, con sus nameservers (`ns1.donweb.com` y `ns2.donweb.com`) y la zona DNS ahí. El 02/12/2026 la zona no existía y por eso el dominio daba error de servidor DNS; se creó ese día. Registros de la zona al 02/12/2026: `@` (raíz) A `216.198.79.1`, `www` CNAME a la raíz, `wa` A `187.77.244.7` (VPS), y `inmopanel` y `app.inmopanel` CNAME `e4b64d8da0c99adf.vercel-dns-017.com` (Vercel; los dos dominios están agregados al proyecto `inmogest` en Production). Pendiente: los servidores de DonWeb publican los registros con demora; el 02/12/2026 `inmopanel` ya resolvía, mientras `wa` y `app.inmopanel` figuraban en la zona pero respondían "no existe" (el TXT de Google tampoco se publicaba). Si persiste, pedir soporte a DonWeb. La raíz queda para la landing de SEISE (proyecto `cc-web` de Vercel). InmoPanel va en subdominios de `inmopanel.seise.com.ar`:
 
 | Subdominio | Destino | Uso |
 |---|---|---|
-| `app.seise.com.ar` | Vercel (registros que indique Vercel) | Panel, páginas públicas de propiedades y webhooks. |
+| `inmopanel.seise.com.ar` | Vercel (CNAME) | Landing de InmoPanel. |
+| `app.inmopanel.seise.com.ar` | Vercel (CNAME) | Panel de los clientes, páginas públicas de propiedades y webhooks. |
 | `wa.seise.com.ar` | IP del VPS (registro A) | Evolution API detrás del proxy con TLS. |
 
-Hoy **ningún registro DNS está creado**: la app usa el dominio por defecto de Vercel y ninguna configuración apunta a `seise.com.ar`. Relevamiento del 02/11/2026: no hay dominios propios cargados en el repo; las únicas URLs son técnicas (`localhost`, `127.0.0.1` del Supabase local, URLs de Supabase en `.env.local`, que no se tocan). `inmopanel.com.ar` sigue sin comprarse y no se usa.
+Ambos dominios de Vercel apuntan al mismo proyecto: por ahora la landing (`/`) y el panel (`/panel`) responden en los dos. Para que `app.inmopanel` entre directo al panel y `inmopanel` muestre solo la landing hace falta una regla por host en `frontend/proxy.ts` (pendiente, a decidir). Mientras `NEXT_PUBLIC_APP_URL` esté vacía, los enlaces (invitaciones, emails) usan el host real de cada pedido (`frontend/lib/request.ts`). Relevamiento del 02/11/2026: no hay dominios propios cargados en el repo; las únicas URLs son técnicas (`localhost`, `127.0.0.1` del Supabase local, URLs de Supabase en `.env.local`, que no se tocan). `inmopanel.com.ar` sigue sin comprarse y no se usa.
 
 ### VPS de WhatsApp
 
@@ -61,22 +62,22 @@ Relevamiento del 01/12/2026 en Hostinger: KVM 2 (2 vCPU, 8 GB de RAM, 100 GB NVM
 
 ### Pasos (cada uno con aprobación, empezando por desarrollo o staging)
 
-1. **DNS:** en el DNS de `seise.com.ar`, crear `app` (hacia Vercel, según indique Settings → Domains del proyecto) y `wa` (registro A hacia la IP del VPS). Agregar `app.seise.com.ar` en Vercel y redirigir lo demás al principal.
-2. **Vercel:** `NEXT_PUBLIC_APP_URL=https://app.seise.com.ar` en Production (y la URL de preview en Preview). `EVOLUTION_API_URL=https://wa.seise.com.ar`.
-3. **SEO / indexación:** en Production, `NEXT_PUBLIC_APP_URL=https://app.seise.com.ar` (lo usa `metadataBase`, el canonical, `sitemap.xml` y `robots.txt`) y `NEXT_PUBLIC_SITE_INDEXABLE=true`. Sin esa variable el sitio declara `noindex` y `robots.txt` bloquea todo: así no se indexan dominios temporales de Vercel ni previews (`frontend/lib/site.ts`). Después, dar de alta el dominio en Google Search Console y enviar el sitemap.
-4. **Supabase Auth (producción):** Site URL `https://app.seise.com.ar` y Redirect URLs (`/auth/confirm`, `/invitacion/*`), más las de preview si se usan.
+1. **DNS (hecho el 02/12/2026):** en el DNS de DonWeb, `inmopanel` y `app.inmopanel` (CNAME a Vercel) y `wa` (A a la IP del VPS). En DonWeb el nombre con punto se escribe completo (`app.inmopanel.seise.com.ar`); con `app.inmopanel` da "Nombre inválido".
+2. **Vercel:** `NEXT_PUBLIC_APP_URL=https://app.inmopanel.seise.com.ar` en Production (y la URL de preview en Preview) **solo después** de agregar ese dominio y su Redirect URL en Supabase Auth (paso 4). `EVOLUTION_API_URL=https://wa.seise.com.ar`.
+3. **SEO / indexación:** en Production, definir la URL canónica de la landing (`https://inmopanel.seise.com.ar`; hoy comparte la variable con el panel, por lo que probablemente haga falta una variable aparte) (lo usa `metadataBase`, el canonical, `sitemap.xml` y `robots.txt`) y `NEXT_PUBLIC_SITE_INDEXABLE=true`. Sin esa variable el sitio declara `noindex` y `robots.txt` bloquea todo: así no se indexan dominios temporales de Vercel ni previews (`frontend/lib/site.ts`). Después, dar de alta el dominio en Google Search Console y enviar el sitemap.
+4. **Supabase Auth (producción):** Site URL `https://app.inmopanel.seise.com.ar` y Redirect URLs (`/auth/confirm`, `/invitacion/*`) de ese dominio y de `inmopanel.seise.com.ar`, más las de preview y `inmopanel-beta.vercel.app` si se usan.
 5. **Email (ADR 0007):** verificar el dominio en el proveedor transaccional (SPF, DKIM, DMARC), remitente del tipo `no-responder@seise.com.ar` (o un subdominio de correo dedicado, para no mezclar reputación con el correo de la empresa), y configurarlo como SMTP de Supabase Auth.
 6. **Páginas públicas:** las URLs `/p/<slug>/<propiedad>` quedan bajo el dominio. Si antes se compartieron links con el dominio de Vercel, mantener ese dominio redirigiendo al nuevo.
 7. **Landing:** `frontend/components/landing/config.ts` (destinos de demo y legales cuando existan) y textos legales con el dominio.
-8. **Evolution / webhooks:** si el webhook de Evolution apunta a la URL de la app, actualizarlo a `https://app.seise.com.ar/api/webhooks/evolution/…`.
+8. **Evolution / webhooks:** si el webhook de Evolution apunta a la URL de la app, actualizarlo a `https://app.inmopanel.seise.com.ar/api/webhooks/evolution/…`.
 9. **Monitoreo:** el monitor externo de `/api/health` (docs/OBSERVABILITY.md) sobre el dominio nuevo.
 10. **Documentación:** quitar las aclaraciones de "DNS sin configurar" (`AGENTS.md`, `docs/BRAND.md`, `docs/PRD.md` §11, `README.md`, `.env.example`).
 
-A futuro, `inmopanel.com.ar`, `inmopanel.com` o `inmopanel.ai` (según disponibilidad) como dominio propio del producto: mismo procedimiento, con redirección desde `app.seise.com.ar`.
+A futuro, `inmopanel.com.ar`, `inmopanel.com` o `inmopanel.ai` (según disponibilidad) como dominio propio del producto: mismo procedimiento, con redirección desde `inmopanel.seise.com.ar`.
 
 ## Checklist antes de la beta
 
-- [ ] Configurar el DNS de `app.seise.com.ar` y `wa.seise.com.ar` (ver "Dominio y subdominios").
+- [ ] Confirmar que `inmopanel`, `app.inmopanel` y `wa` (bajo `seise.com.ar`) resuelvan y que Vercel marque los dominios como válidos (ver "Dominio y subdominios").
 - [ ] Proveedor de email transaccional (por ejemplo Resend) con el dominio verificado (SPF, DKIM, DMARC), configurado como **SMTP de Supabase Auth** en el proyecto de producción (ADR 0007).
 - [ ] Plantillas de email de Auth (confirmación, recuperación) en español rioplatense.
 - [ ] Authentication: contraseña mínima de 10 con mayúsculas, minúsculas y números; confirmación de email obligatoria; Site URL y Redirect URLs del dominio definitivo.

@@ -1,7 +1,7 @@
 /**
  * Configuración pública del sitio para SEO.
- * - URL canónica: NEXT_PUBLIC_APP_URL. El subdominio previsto app.seise.com.ar todavía no tiene DNS
- *   (docs/DEPLOYMENT.md, "Dominio y subdominios"); mientras tanto no se fija una URL inventada.
+ * - URL canónica: NEXT_PUBLIC_APP_URL. Los dominios previstos (inmopanel.seise.com.ar y app.inmopanel.seise.com.ar)
+ *   están en docs/DEPLOYMENT.md, "Dominio y subdominios"; mientras no se fije la variable no se inventa una URL.
  * - Indexación: SOLO si NEXT_PUBLIC_SITE_INDEXABLE === 'true'. Se activa en producción cuando el
  *   dominio definitivo esté configurado, para no indexar dominios temporales de Vercel ni previews.
  */
