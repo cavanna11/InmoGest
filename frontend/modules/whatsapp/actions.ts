@@ -14,6 +14,7 @@ import { priceLabel } from '@/modules/properties/format.ts';
 import { publicImageUrl } from '@/modules/properties/images.ts';
 import { organizationSlug } from '@/modules/properties/queries.ts';
 import { ATTACHMENT_TYPES, propertyMessage } from './labels.ts';
+import { asInboxBase, INBOX_BASES } from './views.ts';
 
 // La inmobiliaria sale de la sesión; los permisos los valida la base. El cliente admin se usa solo para
 // escribir el estado que informa el proveedor, después de comprobar con la sesión que la conexión es visible.
@@ -28,8 +29,13 @@ async function activeOrganization() {
   return active;
 }
 
+// La bandeja se ve en dos rutas: dentro del panel y a pantalla completa.
+function revalidateConversations() {
+  for (const base of INBOX_BASES) revalidatePath(base);
+}
+
 function revalidateInbox() {
-  revalidatePath('/panel/conversaciones');
+  revalidateConversations();
   revalidatePath('/panel/whatsapp');
 }
 
@@ -146,7 +152,7 @@ export async function openConversationAction(conversationId: string): Promise<vo
   if (!id.success) return;
   const supabase = await createClient();
   const { error } = await supabase.rpc('open_whatsapp_conversation', { p_conversation_id: id.data });
-  if (!error) revalidatePath('/panel/conversaciones');
+  if (!error) revalidateConversations();
 }
 
 export async function assignConversationAction(_prev: FormState, formData: FormData): Promise<FormState> {
@@ -160,8 +166,20 @@ export async function assignConversationAction(_prev: FormState, formData: FormD
     p_user_id: (user?.data ?? null) as string,
   });
   if (error) return fail(translateDbError(error).error.message);
-  revalidatePath('/panel/conversaciones');
+  revalidateConversations();
   return done('Conversación reasignada.');
+}
+
+/** Resolver, marcar pendiente o reabrir (F-38). */
+export async function setConversationStatusAction(conversationId: string, status: string): Promise<FormState> {
+  const id = uuid.safeParse(conversationId);
+  const next = z.enum(['open', 'pending', 'resolved']).safeParse(status);
+  if (!id.success || !next.success) return fail('No se pudo cambiar el estado.');
+  const supabase = await createClient();
+  const { error } = await supabase.rpc('set_conversation_status', { p_conversation_id: id.data, p_status: next.data });
+  if (error) return fail(translateDbError(error).error.message);
+  revalidateConversations();
+  return done('');
 }
 
 export async function sendMessageAction(_prev: FormState, formData: FormData): Promise<FormState> {
@@ -172,7 +190,7 @@ export async function sendMessageAction(_prev: FormState, formData: FormData): P
   const supabase = await createClient();
   const { error } = await supabase.rpc('send_whatsapp_message', { p_conversation_id: id.data, p_body: body.data });
   if (error) return fail(translateDbError(error).error.message);
-  revalidatePath('/panel/conversaciones');
+  revalidateConversations();
   return done('');
 }
 
@@ -191,7 +209,7 @@ export async function sendAttachmentAction(input: { conversationId: string; path
     p_media_name: input.name.slice(0, 255),
   });
   if (error) return fail(translateDbError(error).error.message);
-  revalidatePath('/panel/conversaciones');
+  revalidateConversations();
   return done('');
 }
 
@@ -240,5 +258,5 @@ export async function sendPropertyAction(_prev: FormState, formData: FormData): 
     p_photo_urls: property.property_images.slice(0, 3).map((image) => publicImageUrl(image.storage_path)),
   });
   if (error) return fail(translateDbError(error).error.message);
-  redirect(`/panel/conversaciones?c=${conversationId}`);
+  redirect(`${asInboxBase(formData.get('base'))}?c=${conversationId}`);
 }

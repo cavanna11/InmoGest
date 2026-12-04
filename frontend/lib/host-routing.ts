@@ -11,6 +11,7 @@ export const APP_HOST = 'app.inmopanel.seise.com.ar';
 /** Rutas que pertenecen a la app y no se sirven en el dominio de la landing. */
 const APP_PREFIXES = [
   '/panel',
+  '/bandeja',
   '/plataforma',
   '/ingresar',
   '/registro',

@@ -69,11 +69,11 @@ Al agregar con el CLI (`npx shadcn@latest add <componente> -c frontend`):
   - **Ficha con pestañas** (`?tab=`): Resumen, Datos, Publicación e Historial.
   - **Celular:** barra fija con Enviar, Visita y Publicar.
   - **Formularios:** shadcn `Field`, validación en el campo con el mismo esquema Zod del servidor, aviso por cambios sin guardar. Borrar una foto se puede deshacer durante 6 segundos.
-- **WhatsApp** (`app/panel/conversaciones`, `modules/whatsapp/thread.tsx`): bandeja, conversación y datos del contacto al costado. En pantallas chicas los datos van en un panel.
-  - **Hilo:** primitivas de chat de shadcn (`MessageScroller`, `Message`, `Bubble`, `Marker` para los días, `Attachment` para documentos). No hay globos hechos a mano.
-  - **Respuesta:** `InputGroup`.
-  - **Asignación:** se guarda al elegir, con aviso.
-  - **Desde la conversación:** llamar, agendar visita y enviar una propiedad.
+- **WhatsApp** (`app/panel/conversaciones` y `app/bandeja`, `modules/whatsapp/`): bandeja en columnas (vistas con contador, lista, conversación y ficha plegable) que se acomodan según el ancho disponible con container queries; en el celular, una por vez. Ocupa todo el alto y ancho del panel (`data-bleed`). Burbujas al estilo de WhatsApp con los tokens de la marca (fondo `chat-pattern`, saliente en `primary-soft`, hora y estado adentro). `/bandeja` muestra solo WhatsApp, a pantalla completa o en una ventana aparte.
+  - **Hilo:** `MessageScroller` y `Marker` de shadcn para el desplazamiento; la burbuja es propia (`ChatBubble` en `thread.tsx`), porque la hora y el estado van adentro.
+  - **Respuesta:** campo de una línea que crece, con emoji (lista corta propia, sin dependencias), adjuntar y enviar.
+  - **Cabecera:** resolver o reabrir (con "Deshacer"), marcar pendiente, reasignar (se guarda al elegir), llamar y ficha.
+  - **Desde la ficha:** agendar visita, enviar una propiedad y anotar en el historial.
 - **Contactos:**
   - **Lista:** tabla en la compu y tarjetas en el celular, con los controles genéricos de listado (`modules/panel/list-controls.tsx`). Cada fila tiene WhatsApp, llamar y un menú (agendar visita, cargar qué busca).
   - **Vista "Para retomar"** (`?vista=retomar`): misma regla que el bloque de Hoy.

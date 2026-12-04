@@ -1,8 +1,7 @@
 import 'server-only';
 import { createClient } from '@/lib/supabase/server.ts';
 import { MEDIA_BUCKET } from './labels.ts';
-
-export type InboxFilter = 'all' | 'mine' | 'unassigned' | 'unread';
+import { INBOX_VIEWS, type InboxCounts, type InboxView } from './views.ts';
 
 const SIGNED_URL_SECONDS = 3600;
 
@@ -51,31 +50,35 @@ export async function countUnreadConversations(organizationId: string) {
   return count ?? 0;
 }
 
-export async function listConversations(organizationId: string, userId: string, filter: InboxFilter) {
+export async function listConversations(organizationId: string, view: InboxView, search: string) {
   const supabase = await createClient();
-  let query = supabase
-    .from('conversations')
-    .select('id, phone_e164, assigned_user_id, unread_count, last_message_at, last_message_preview, contacts(full_name)')
-    .eq('organization_id', organizationId)
-    .order('last_message_at', { ascending: false, nullsFirst: false })
-    .limit(200);
-  if (filter === 'mine') query = query.eq('assigned_user_id', userId);
-  if (filter === 'unassigned') query = query.is('assigned_user_id', null);
-  if (filter === 'unread') query = query.gt('unread_count', 0);
-  const { data } = await query;
+  const { data } = await supabase.rpc('inbox_conversations', { p_organization_id: organizationId, p_view: view, p_search: search });
   return data ?? [];
+}
+
+export type InboxItem = Awaited<ReturnType<typeof listConversations>>[number];
+
+export async function getInboxCounts(organizationId: string): Promise<InboxCounts> {
+  const supabase = await createClient();
+  const { data } = await supabase.rpc('inbox_counts', { p_organization_id: organizationId });
+  const counts = (data ?? {}) as Partial<InboxCounts>;
+  return Object.fromEntries(INBOX_VIEWS.map((view) => [view.value, counts[view.value] ?? 0])) as InboxCounts;
 }
 
 export async function getConversation(organizationId: string, conversationId: string) {
   const supabase = await createClient();
   const { data } = await supabase
     .from('conversations')
-    .select('id, contact_id, phone_e164, assigned_user_id, contacts(full_name, do_not_contact), whatsapp_connections(status, removed_at)')
+    .select(
+      'id, contact_id, phone_e164, assigned_user_id, assigned_at, status, resolved_at, resolved_by, created_at, last_message_at, last_inbound_at, awaiting_reply_since, contacts(full_name, do_not_contact), whatsapp_connections(phone_e164, status, removed_at)',
+    )
     .eq('organization_id', organizationId)
     .eq('id', conversationId)
     .maybeSingle();
   return data;
 }
+
+export type InboxConversation = NonNullable<Awaited<ReturnType<typeof getConversation>>>;
 
 /** Últimos mensajes, del más viejo al más nuevo, con URLs firmadas de corta duración para los adjuntos. */
 export async function getMessages(organizationId: string, conversationId: string) {

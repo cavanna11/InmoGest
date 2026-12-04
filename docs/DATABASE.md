@@ -69,7 +69,7 @@
 | Tabla | Propósito |
 |---|---|
 | `whatsapp_connections` | Número conectado: proveedor (`evolution` / `cloud_api`), nombre de instancia, número E.164, estado (conectando, conectado, desconectado, requiere QR), `automations_paused_at` y motivo, aceptación de pautas (quién, cuándo), secreto del webhook (hash). |
-| `conversations` | Chat entre un número de la inmobiliaria y un contacto: último mensaje, no leídos, `assigned_user_id`, asignado al abrir. |
+| `conversations` | Chat entre un número de la inmobiliaria y un contacto: último mensaje, no leídos, `assigned_user_id`, asignado al abrir. Estado `open`/`pending`/`resolved`, `awaiting_reply_since` (primer entrante sin respuesta humana) y datos del último mensaje, mantenidos por triggers sobre `messages` (F-38, ADR 0014). Se listan y cuentan con `inbox_conversations` e `inbox_counts` (SECURITY INVOKER) y se cambia el estado con `set_conversation_status`. |
 | `messages` | Mensaje: dirección (entrante, saliente), `kind` (`human`, `automated`, `system`), `author_user_id` (respuestas humanas), tipo (texto, imagen, audio, documento), contenido, medio en Storage, id externo (único por conexión), estado de entrega. |
 | `whatsapp_outbox` | Cola de salida: conexión, contacto, contenido, `kind`, `dedupe_key` (única por inmobiliaria), `scheduled_for`, estado (en cola, enviando, enviado, fallido, cancelado), intentos, último error, origen (automatización, recordatorio, respuesta). |
 | `automation_settings` | Automatizaciones predefinidas activadas por inmobiliaria y sus parámetros (P1). |
