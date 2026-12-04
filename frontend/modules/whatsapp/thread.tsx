@@ -1,18 +1,17 @@
 'use client';
 
 import { formatDate, formatTime } from '@inmogest/shared';
-import { ArrowDown, Building2, FileText, Loader2, Paperclip, SendHorizontal } from 'lucide-react';
+import { AlertCircle, ArrowDown, Ban, Building2, Check, CheckCircle2, Clock, Clock3, FileText, Loader2, MoreVertical, Paperclip, RotateCcw, SendHorizontal, Smile } from 'lucide-react';
 import { useActionState, useEffect, useId, useRef, useState, useTransition } from 'react';
+import { useFormStatus } from 'react-dom';
 import { toast } from 'sonner';
 import { FormMessage, SubmitButton } from '@/components/form-feedback.tsx';
 import { Attachment, AttachmentContent, AttachmentDescription, AttachmentMedia, AttachmentTitle } from '@/components/ui/attachment.tsx';
-import { Bubble, BubbleContent } from '@/components/ui/bubble.tsx';
 import { Button } from '@/components/ui/button.tsx';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog.tsx';
 import { Field, FieldDescription, FieldError, FieldLabel } from '@/components/ui/field.tsx';
-import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupTextarea } from '@/components/ui/input-group.tsx';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu.tsx';
 import { Marker, MarkerContent } from '@/components/ui/marker.tsx';
-import { Message, MessageContent, MessageFooter } from '@/components/ui/message.tsx';
 import {
   MessageScroller,
   MessageScrollerButton,
@@ -21,13 +20,16 @@ import {
   MessageScrollerProvider,
   MessageScrollerViewport,
 } from '@/components/ui/message-scroller.tsx';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover.tsx';
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select.tsx';
 import { Badge } from '@/components/ui/surfaces.tsx';
 import { idle, type FormState } from '@/lib/action.ts';
 import { createClient } from '@/lib/supabase/browser.ts';
-import { assignConversationAction, sendAttachmentAction, sendMessageAction, sendPropertyAction } from './actions.ts';
+import { cn } from '@/lib/utils.ts';
+import { assignConversationAction, sendAttachmentAction, sendMessageAction, sendPropertyAction, setConversationStatusAction } from './actions.ts';
 import { ATTACHMENT_MAX_BYTES, ATTACHMENT_TYPES, MEDIA_BUCKET, MESSAGE_STATUS } from './labels.ts';
 import type { InboxMessage } from './queries.ts';
+import type { InboxBase } from './views.ts';
 
 type Member = { userId: string; name: string };
 
@@ -72,15 +74,59 @@ function MessageMedia({ message }: { message: InboxMessage }) {
   );
 }
 
+function StatusMark({ status }: { status: InboxMessage['status'] }) {
+  const Icon = status === 'failed' ? AlertCircle : status === 'cancelled' ? Ban : status === 'sent' ? Check : Clock;
+  return (
+    <span className={cn('inline-flex items-center', status === 'failed' && 'text-destructive')} title={MESSAGE_STATUS[status] ?? ''}>
+      <Icon aria-hidden="true" className="size-3.5" />
+      <span className="sr-only">{MESSAGE_STATUS[status] ?? ''}</span>
+    </span>
+  );
+}
+
+/** Burbuja al estilo de WhatsApp, con los colores de InmoPanel: hora y estado adentro. */
+function ChatBubble({ message, author, first }: { message: InboxMessage; author: string | null; first: boolean }) {
+  const outbound = message.direction === 'outbound';
+  const failed = message.status === 'failed';
+  const at = message.sent_at ?? message.created_at;
+  return (
+    <div className={cn('flex', outbound ? 'justify-end' : 'justify-start', first ? 'mt-2' : 'mt-0.5')}>
+      <div
+        className={cn(
+          'flex max-w-[85%] min-w-0 flex-col gap-1 rounded-xl px-2.5 py-1.5 text-sm shadow-xs @3xl:max-w-[70%]',
+          outbound ? 'bg-primary-soft text-foreground' : 'bg-surface text-surface-foreground',
+          first && (outbound ? 'rounded-tr-xs' : 'rounded-tl-xs'),
+          failed && 'border border-destructive',
+        )}
+      >
+        <span className="sr-only">{outbound ? 'Enviado' : 'Recibido'}: </span>
+        {outbound && author && first ? <span className="text-xs font-semibold text-primary-soft-foreground">{author}</span> : null}
+        <MessageMedia message={message} />
+        <div className="flex flex-wrap items-end justify-end gap-x-3">
+          {message.body ? <p className="mr-auto min-w-0 break-words whitespace-pre-wrap">{message.body}</p> : null}
+          <span className="flex items-center gap-1 text-[0.6875rem] leading-4 text-muted-foreground">
+            {message.kind === 'automated' ? <Badge variant="highlight">Automático</Badge> : null}
+            <time dateTime={at} className="tabular-nums">
+              {formatTime(at)}
+            </time>
+            {outbound ? <StatusMark status={message.status} /> : null}
+          </span>
+        </div>
+        {failed ? <p className="text-xs font-medium text-destructive">No se pudo enviar.</p> : null}
+      </div>
+    </div>
+  );
+}
+
 /** Hilo de la conversación: se abre en lo último y sigue los mensajes nuevos (shadcn MessageScroller). */
 export function ConversationThread({ messages, members, today, yesterday }: { messages: InboxMessage[]; members: Member[]; today: string; yesterday: string }) {
   // Separador de día delante del primer mensaje de cada día.
   const days = messages.map((message) => dayLabel(message.sent_at ?? message.created_at, today, yesterday));
   return (
     <MessageScrollerProvider autoScroll defaultScrollPosition="end">
-      <MessageScroller className="min-h-0 flex-1">
-        <MessageScrollerViewport id="mensajes" suppressHydrationWarning role="log" aria-label="Mensajes" tabIndex={0} className="px-3 sm:px-4">
-          <MessageScrollerContent className="gap-2 py-3">
+      <MessageScroller className="chat-pattern min-h-0 flex-1">
+        <MessageScrollerViewport id="mensajes" suppressHydrationWarning role="log" aria-label="Mensajes" tabIndex={0} className="px-3 @3xl:px-6">
+          <MessageScrollerContent className="gap-0 py-3">
             {messages.length === 0 ? (
               <MessageScrollerItem messageId="vacio">
                 <Marker variant="separator">
@@ -89,41 +135,25 @@ export function ConversationThread({ messages, members, today, yesterday }: { me
               </MessageScrollerItem>
             ) : null}
             {messages.map((message, index) => {
-              const at = message.sent_at ?? message.created_at;
               const day = days[index] ?? '';
               const newDay = index === 0 || day !== days[index - 1];
+              const previous = messages[index - 1];
               const outbound = message.direction === 'outbound';
               const author = message.author_user_id
                 ? (members.find((member) => member.userId === message.author_user_id)?.name ?? 'Ex integrante')
                 : outbound
                   ? 'Desde el teléfono'
                   : null;
-              const failed = message.status === 'failed';
+              // La cola de la burbuja y el autor van en el primer mensaje de cada tanda.
+              const first = newDay || !previous || previous.direction !== message.direction || previous.author_user_id !== message.author_user_id;
               return (
                 <MessageScrollerItem key={message.id} messageId={message.id} scrollAnchor={outbound}>
                   {newDay ? (
-                    <Marker variant="separator" className="py-2 text-xs">
-                      <MarkerContent>{day}</MarkerContent>
-                    </Marker>
+                    <div className="flex justify-center py-2">
+                      <span className="rounded-md bg-surface px-3 py-1 text-xs font-medium text-muted-foreground shadow-xs">{day}</span>
+                    </div>
                   ) : null}
-                  <Message align={outbound ? 'end' : 'start'}>
-                    <MessageContent className="gap-1">
-                      <Bubble variant={failed ? 'destructive' : outbound ? 'default' : 'muted'} align={outbound ? 'end' : 'start'}>
-                        <BubbleContent>
-                          <MessageMedia message={message} />
-                          {message.body ? <p className="break-words whitespace-pre-wrap">{message.body}</p> : null}
-                        </BubbleContent>
-                      </Bubble>
-                      <MessageFooter className="flex-wrap gap-x-2 font-normal">
-                        {message.kind === 'automated' ? <Badge variant="highlight">Automático</Badge> : null}
-                        {author ? <span>{author}</span> : null}
-                        <time dateTime={at} className="tabular-nums">
-                          {formatTime(at)}
-                        </time>
-                        {outbound && message.status !== 'sent' ? <span className={failed ? 'text-destructive' : undefined}>{MESSAGE_STATUS[message.status] ?? ''}</span> : null}
-                      </MessageFooter>
-                    </MessageContent>
-                  </Message>
+                  <ChatBubble message={message} author={author} first={first} />
                 </MessageScrollerItem>
               );
             })}
@@ -136,6 +166,38 @@ export function ConversationThread({ messages, members, today, yesterday }: { me
         </MessageScrollerButton>
       </MessageScroller>
     </MessageScrollerProvider>
+  );
+}
+
+const EMOJIS = ['😊', '🙂', '😉', '😄', '🤝', '👍', '👏', '🙌', '🙏', '👋', '✅', '❌', '⚠️', '📌', '📍', '📅', '⏰', '📞', '📩', '📎', '📷', '🏠', '🏡', '🏢', '🔑', '🛏️', '🛁', '🚗', '🌳', '💰', '💵', '✨'];
+
+function EmojiPicker({ onPick, disabled }: { onPick: (emoji: string) => void; disabled?: boolean }) {
+  return (
+    <Popover>
+      <PopoverTrigger asChild>
+        <Button type="button" variant="ghost" size="icon" className="size-10 shrink-0 rounded-full" disabled={disabled} aria-label="Insertar emoji" title="Emoji">
+          <Smile aria-hidden="true" />
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent align="start" side="top" className="w-72 p-2">
+        <div className="grid grid-cols-8 gap-0.5">
+          {EMOJIS.map((emoji) => (
+            <button key={emoji} type="button" onClick={() => onPick(emoji)} className="grid size-8 place-items-center rounded-md text-lg hover:bg-muted">
+              {emoji}
+            </button>
+          ))}
+        </div>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+function SendButton() {
+  const { pending } = useFormStatus();
+  return (
+    <Button type="submit" size="icon" className="size-10 shrink-0 rounded-full" disabled={pending} aria-label={pending ? 'Enviando' : 'Enviar'} title="Enviar">
+      {pending ? <Loader2 aria-hidden="true" className="animate-spin" /> : <SendHorizontal aria-hidden="true" />}
+    </Button>
   );
 }
 
@@ -175,15 +237,22 @@ export function ReplyBox({ organizationId, conversationId, disabled }: { organiz
     if (fileRef.current) fileRef.current.value = '';
   }
 
+  function insert(text: string) {
+    const field = bodyRef.current;
+    if (!field) return;
+    field.setRangeText(text, field.selectionStart, field.selectionEnd, 'end');
+    field.focus();
+  }
+
   if (disabled) {
-    return <p className="border-t border-border p-4 text-sm text-muted-foreground">El número de esta conversación no está conectado: no se puede responder hasta reconectarlo.</p>;
+    return <p className="border-t border-border bg-surface p-4 text-sm text-muted-foreground">El número de esta conversación no está conectado: no se puede responder hasta reconectarlo.</p>;
   }
 
   return (
-    <div className="grid gap-2 border-t border-border p-3">
+    <div className="grid gap-2 border-t border-border bg-surface p-2">
       {state.status === 'error' ? <FormMessage state={state} /> : null}
       {uploadState.status === 'error' ? <FormMessage state={uploadState} /> : null}
-      <form ref={formRef} action={action}>
+      <form ref={formRef} action={action} className="flex items-end gap-1">
         <input type="hidden" name="conversationId" value={conversationId} />
         <input
           ref={fileRef}
@@ -195,47 +264,83 @@ export function ReplyBox({ organizationId, conversationId, disabled }: { organiz
           disabled={uploading}
           onChange={(event) => attach(event.currentTarget.files?.[0])}
         />
-        <label htmlFor="body" className="sr-only">
-          Mensaje
-        </label>
-        <InputGroup>
-          <InputGroupTextarea
-            ref={bodyRef}
-            id="body"
-            name="body"
-            rows={2}
-            maxLength={4000}
-            placeholder="Escribí tu respuesta…"
-            aria-describedby="body-hint"
-            className="max-h-40 min-h-12"
-            onKeyDown={(event) => {
-              if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
-                event.preventDefault();
-                formRef.current?.requestSubmit();
-              }
-            }}
-          />
-          <InputGroupAddon align="block-end" className="justify-between">
-            <InputGroupButton
-              size="sm"
-              variant="ghost"
-              disabled={uploading}
-              onClick={() => fileRef.current?.click()}
-              aria-label={uploading ? 'Subiendo archivo' : 'Adjuntar foto o archivo'}
-            >
-              {uploading ? <Loader2 aria-hidden="true" className="animate-spin" /> : <Paperclip aria-hidden="true" />}
-              <span className="hidden sm:inline">{uploading ? 'Subiendo…' : 'Adjuntar'}</span>
-            </InputGroupButton>
-            <SubmitButton size="sm" pendingLabel="Enviando…" className="h-8">
-              <SendHorizontal aria-hidden="true" />
-              Enviar
-            </SubmitButton>
-          </InputGroupAddon>
-        </InputGroup>
-        <p id="body-hint" className="mt-1 hidden text-xs text-muted-foreground sm:block">
-          Enter envía · Mayús + Enter para otra línea
-        </p>
+        <EmojiPicker onPick={insert} />
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          className="size-10 shrink-0 rounded-full"
+          disabled={uploading}
+          onClick={() => fileRef.current?.click()}
+          aria-label={uploading ? 'Subiendo archivo' : 'Adjuntar foto o archivo'}
+          title="Adjuntar"
+        >
+          {uploading ? <Loader2 aria-hidden="true" className="animate-spin" /> : <Paperclip aria-hidden="true" />}
+        </Button>
+        <textarea
+          ref={bodyRef}
+          id="body"
+          name="body"
+          rows={1}
+          maxLength={4000}
+          aria-label="Mensaje"
+          title="Enter envía · Mayús + Enter para otra línea"
+          placeholder="Escribí un mensaje"
+          className="field-sizing-content max-h-40 min-h-10 w-full min-w-0 flex-1 resize-none rounded-2xl border border-input bg-surface px-4 py-2 text-base outline-none focus-visible:ring-2 focus-visible:ring-ring md:text-sm"
+          onKeyDown={(event) => {
+            if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
+              event.preventDefault();
+              formRef.current?.requestSubmit();
+            }
+          }}
+        />
+        <SendButton />
       </form>
+    </div>
+  );
+}
+
+type ConversationStatus = 'open' | 'pending' | 'resolved';
+
+const STATUS_TOASTS: Record<ConversationStatus, string> = {
+  open: 'Conversación reabierta.',
+  pending: 'Marcada como pendiente.',
+  resolved: 'Conversación resuelta.',
+};
+
+/** Resolver o reabrir desde la cabecera, con deshacer; "pendiente" está en el menú. */
+export function ConversationStatusActions({ conversationId, status }: { conversationId: string; status: ConversationStatus }) {
+  const [pending, startTransition] = useTransition();
+  function change(next: ConversationStatus, undo: boolean) {
+    const previous = status;
+    startTransition(async () => {
+      const result = await setConversationStatusAction(conversationId, next);
+      if (result.status === 'error') toast.error(result.message ?? 'No se pudo cambiar el estado.');
+      else toast.success(STATUS_TOASTS[next], undo ? { action: { label: 'Deshacer', onClick: () => change(previous, false) } } : undefined);
+    });
+  }
+  const resolved = status === 'resolved';
+  return (
+    <div className="flex items-center gap-1">
+      <Button type="button" size="sm" variant={resolved ? 'outline' : 'default'} className="h-9" disabled={pending} onClick={() => change(resolved ? 'open' : 'resolved', true)}>
+        {resolved ? <RotateCcw aria-hidden="true" /> : <CheckCircle2 aria-hidden="true" />}
+        <span className="sr-only @xl/hilo:not-sr-only">{resolved ? 'Reabrir' : 'Resolver chat'}</span>
+      </Button>
+      {resolved ? null : (
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button type="button" variant="ghost" size="icon" className="size-9" disabled={pending} aria-label="Más acciones del chat">
+              <MoreVertical aria-hidden="true" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem onSelect={() => change(status === 'pending' ? 'open' : 'pending', true)}>
+              <Clock3 aria-hidden="true" />
+              {status === 'pending' ? 'Quitar de pendientes' : 'Marcar como pendiente'}
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      )}
     </div>
   );
 }
@@ -280,7 +385,7 @@ export function AssignSelect({ conversationId, assignedUserId, members }: { conv
 }
 
 /** Mandar la ficha de una propiedad a este contacto sin salir de la conversación. */
-export function SendPropertyPicker({ contactId, properties }: { contactId: string; properties: Array<{ id: string; code: string | null; title: string }> }) {
+export function SendPropertyPicker({ contactId, properties, base }: { contactId: string; properties: Array<{ id: string; code: string | null; title: string }>; base: InboxBase }) {
   const [open, setOpen] = useState(false);
   const [state, action] = useActionState(sendPropertyAction, idle);
   const [propertyId, setPropertyId] = useState('');
@@ -316,6 +421,7 @@ export function SendPropertyPicker({ contactId, properties }: { contactId: strin
           >
             {state.status === 'error' ? <FormMessage state={state} /> : null}
             <input type="hidden" name="contactId" value={contactId} />
+            <input type="hidden" name="base" value={base} />
             <input type="hidden" name="propertyId" value={propertyId} />
             <Field data-invalid={error ? true : undefined}>
               <FieldLabel htmlFor={fieldId}>Propiedad</FieldLabel>

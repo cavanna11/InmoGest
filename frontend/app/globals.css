@@ -7,6 +7,13 @@
  * Mapea los tokens de styles/tokens.css a utilidades de Tailwind (bg-background, text-primary,
  * border-input, rounded-md, font-sans…). No definir colores acá: van en tokens.css.
  */
+/* Fondo del chat: puntos tenues con los tokens del tema (sin imágenes). */
+@utility chat-pattern {
+  background-color: var(--muted);
+  background-image: radial-gradient(color-mix(in srgb, var(--primary) 12%, transparent) 1px, transparent 1px);
+  background-size: 18px 18px;
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);

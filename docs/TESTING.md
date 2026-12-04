@@ -50,6 +50,10 @@ typecheck y lint OK · unit 151/151 (incluye contraste WCAG de los tokens) · bu
 
 pgTAP nuevo: `16_whatsapp.sql`, 69 aserciones (conexión, pautas, límite del plan, ingreso idempotente, alta y vínculo de contactos, asignación, cola, reintentos, baja, ficha, aislamiento). Unit nuevos: `evolution.test.ts` (contrato tomado del código de Evolution 2.3.7) y `whatsapp.test.ts` del worker. Recorrido en local con un doble de prueba de Evolution, que no se versiona: QR, conexión, entrante sin duplicar, adjunto guardado, asignación al abrir, respuesta enviada por el worker, actualización en vivo, desconexión con aviso, reconexión y ficha sin fotos. **No probado:** WhatsApp real, Evolution real, el VPS (`docker compose` y el Dockerfile del worker), el envío de adjuntos y de fichas con fotos en el navegador. `tests/e2e/platform.spec.ts` corre solo en CI: recién se ejecuta con el próximo push.
 
+### Resultados de la bandeja de equipo, etapa 1 (04/12/2026)
+
+typecheck y lint OK · unit 340/340 · build OK · pgTAP: `19_inbox.sql` (29 aserciones: estado, espera de respuesta, vistas, contadores, búsqueda, reapertura, aislamiento, solo lectura), `01` y `16` OK, corridos en un PostgreSQL 17 local descartable con un doble mínimo de Supabase y de pgTAP, no contra Supabase real. **No verificado:** pantallas en el navegador, migración sobre Supabase, tipos regenerados (`database.types.ts` se editó a mano) e integración/E2E.
+
 ### Resultados del súper panel (03/11/2026)
 
 typecheck y lint OK · unit 235/235 · build OK · pgTAP 422 aserciones, 0 fallas (15 archivos; `15_platform_superpanel.sql`: permisos, alta, baja, restauración, eliminación definitiva, actividad y equipo) · recorrido manual en local: aceptación de términos y 404 para usuarios sin rol. No verificado en pantalla: las pantallas de `/plataforma` con rol de superadministrador.

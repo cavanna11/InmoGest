@@ -27,7 +27,7 @@ describe('hostRedirect en el dominio de la landing', () => {
     }
   });
 
-  it.each(['/panel', '/panel/contactos', '/plataforma', '/ingresar', '/registro', '/invitacion/abc', '/auth/confirm', '/restablecer'])(
+  it.each(['/panel', '/bandeja', '/panel/contactos', '/plataforma', '/ingresar', '/registro', '/invitacion/abc', '/auth/confirm', '/restablecer'])(
     'redirige %s al dominio de la app',
     (path) => {
       expect(hostRedirect(LANDING_HOST, path, '?next=%2Fpanel')).toBe(`https://${APP_HOST}${path}?next=%2Fpanel`);

@@ -1,0 +1,198 @@
+import { formatDate, formatPhone } from '@inmogest/shared';
+import { AlertCircle, Check, Clock, Clock3, Eye, FileText, Image as ImageIcon, Inbox, Mic, UserCheck, UserRound, UserX, CheckCircle2, Hourglass, MessageCircle, Video } from 'lucide-react';
+import Link from 'next/link';
+import { Button } from '@/components/ui/button.tsx';
+import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty.tsx';
+import { cn } from '@/lib/utils.ts';
+import { conversationTime } from './labels.ts';
+import type { InboxItem } from './queries.ts';
+import { INBOX_VIEWS, inboxHref, initials, waitLabel, type InboxBase, type InboxCounts, type InboxState, type InboxView } from './views.ts';
+
+const VIEW_ICONS: Record<InboxView, typeof Inbox> = {
+  all: Inbox,
+  mine: UserRound,
+  pending: Clock3,
+  unread: Eye,
+  unanswered: AlertCircle,
+  waiting: Hourglass,
+  assigned: UserCheck,
+  unassigned: UserX,
+  resolved: CheckCircle2,
+};
+
+/** Columna de vistas con contadores. Cambiar de vista conserva la conversación abierta. */
+export function InboxViews({ base, state, counts }: { base: InboxBase; state: InboxState; counts: InboxCounts }) {
+  return (
+    <nav aria-label="Vistas de chats" className="grid gap-0.5 p-2">
+      <p className="px-2 pt-1 pb-1.5 text-xs font-semibold tracking-wide text-muted-foreground uppercase">Chats</p>
+      {INBOX_VIEWS.map((view) => {
+        const Icon = VIEW_ICONS[view.value];
+        const current = view.value === state.view;
+        return (
+          <Link
+            key={view.value}
+            href={inboxHref(base, state, { view: view.value })}
+            aria-current={current ? 'page' : undefined}
+            className={cn(
+              'flex min-h-9 items-center gap-2.5 rounded-md px-2 text-sm transition-colors',
+              current ? 'bg-primary-soft font-semibold text-primary-soft-foreground' : 'text-foreground hover:bg-muted',
+            )}
+          >
+            <Icon aria-hidden="true" className="size-4 shrink-0" />
+            <span className="min-w-0 flex-1 truncate">{view.label}</span>
+            <span className="text-xs tabular-nums">{counts[view.value]}</span>
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}
+
+/** Las mismas vistas en una fila deslizable, cuando no entra la columna. */
+export function InboxViewChips({ base, state, counts }: { base: InboxBase; state: InboxState; counts: InboxCounts }) {
+  return (
+    <nav aria-label="Vistas de chats" className="flex gap-1.5 overflow-x-auto pb-0.5 @[60rem]:hidden">
+      {INBOX_VIEWS.map((view) => {
+        const current = view.value === state.view;
+        return (
+          <Link
+            key={view.value}
+            href={inboxHref(base, state, { view: view.value })}
+            aria-current={current ? 'page' : undefined}
+            className={cn(
+              'inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-3 text-xs font-medium whitespace-nowrap',
+              current ? 'border-transparent bg-primary-soft text-primary-soft-foreground' : 'border-border text-muted-foreground hover:bg-muted',
+            )}
+          >
+            {view.label}
+            <span className="tabular-nums">{counts[view.value]}</span>
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}
+
+const TYPE_ICONS = { image: ImageIcon, audio: Mic, video: Video, document: FileText } as const;
+
+function Preview({ item }: { item: InboxItem }) {
+  const outbound = item.last_message_direction === 'outbound';
+  const failed = outbound && (item.last_message_status === 'failed' || item.last_message_status === 'cancelled');
+  const waiting = outbound && (item.last_message_status === 'queued' || item.last_message_status === 'sending');
+  const TypeIcon = item.last_message_type && item.last_message_type in TYPE_ICONS ? TYPE_ICONS[item.last_message_type as keyof typeof TYPE_ICONS] : null;
+  const StatusIcon = failed ? AlertCircle : waiting ? Clock : Check;
+  return (
+    <span className="flex min-w-0 flex-1 items-center gap-1">
+      {outbound ? (
+        <>
+          <StatusIcon aria-hidden="true" className={cn('size-3.5 shrink-0', failed ? 'text-destructive' : 'text-muted-foreground')} />
+          <span className="sr-only">{failed ? 'No se pudo enviar: ' : waiting ? 'En cola: ' : 'Enviado: '}</span>
+        </>
+      ) : null}
+      {TypeIcon ? <TypeIcon aria-hidden="true" className="size-3.5 shrink-0 text-muted-foreground" /> : null}
+      <span className="truncate">{item.last_message_preview || 'Sin mensajes'}</span>
+    </span>
+  );
+}
+
+export function ChatList({
+  base,
+  state,
+  items,
+  members,
+  now,
+}: {
+  base: InboxBase;
+  state: InboxState;
+  items: InboxItem[];
+  members: Array<{ userId: string; name: string }>;
+  now: Date;
+}) {
+  const view = INBOX_VIEWS.find((item) => item.value === state.view) ?? INBOX_VIEWS[0];
+  if (items.length === 0) {
+    return (
+      <Empty className="min-h-0 flex-1 gap-3 p-6">
+        <EmptyHeader>
+          <EmptyMedia variant="icon">
+            <MessageCircle aria-hidden="true" />
+          </EmptyMedia>
+          <EmptyTitle className="text-sm">{state.search ? 'Sin resultados' : view.value === 'all' ? 'Todavía no hay conversaciones' : 'Nada por acá'}</EmptyTitle>
+          <EmptyDescription>{state.search ? `No encontramos “${state.search}” en esta vista.` : view.empty}</EmptyDescription>
+        </EmptyHeader>
+        {view.value !== 'all' || state.search ? (
+          <EmptyContent>
+            <Button asChild variant="outline" size="sm">
+              <Link href={inboxHref(base, state, { view: 'all', search: '' })}>Ver todos</Link>
+            </Button>
+          </EmptyContent>
+        ) : null}
+      </Empty>
+    );
+  }
+
+  const showWait = state.view === 'unanswered' || state.view === 'waiting';
+  const today = formatDate(now);
+  return (
+    <ul className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+      {items.map((item) => {
+        const title = item.contact_name || formatPhone(item.phone_e164);
+        const unread = item.unread_count > 0;
+        const current = item.id === state.conversationId;
+        const agent = item.assigned_user_id ? (members.find((member) => member.userId === item.assigned_user_id)?.name ?? 'Asignada') : null;
+        const at = item.last_message_at;
+        return (
+          <li key={item.id}>
+            <Link
+              href={inboxHref(base, state, { conversationId: item.id })}
+              aria-current={current ? 'true' : undefined}
+              className={cn(
+                'flex gap-3 border-l-4 border-transparent py-3 pr-3 pl-2 transition-colors hover:bg-muted',
+                current && 'border-primary bg-primary-soft hover:bg-primary-soft',
+              )}
+            >
+              <span aria-hidden="true" className="grid size-12 shrink-0 place-items-center rounded-full bg-secondary text-sm font-semibold text-secondary-foreground">
+                {initials(title)}
+              </span>
+              <span className="grid min-w-0 flex-1 gap-0.5 border-b border-transparent">
+                <span className="flex items-baseline justify-between gap-2">
+                  <span className={cn('truncate text-[0.95rem]', unread ? 'font-bold' : 'font-medium')}>{title}</span>
+                  <span className={cn('shrink-0 text-xs tabular-nums', unread ? 'font-semibold text-primary' : 'text-muted-foreground')}>
+                    {at ? (formatDate(at) === today ? conversationTime(at) : formatDate(at).slice(0, 5)) : ''}
+                  </span>
+                </span>
+                <span className={cn('flex items-center gap-2 text-sm', unread ? 'text-foreground' : 'text-muted-foreground')}>
+                  <Preview item={item} />
+                  {unread ? (
+                    <span className="grid h-5 min-w-5 shrink-0 place-items-center rounded-full bg-highlight px-1.5 text-xs font-semibold text-highlight-foreground tabular-nums">
+                      {item.unread_count}
+                      <span className="sr-only"> sin leer</span>
+                    </span>
+                  ) : null}
+                </span>
+                <span className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+                  {item.status === 'pending' ? <span className="rounded-full bg-highlight-soft px-2 py-0.5 font-medium text-highlight-soft-foreground">Pendiente</span> : null}
+                  {showWait && item.awaiting_reply_since ? (
+                    <span className="rounded-full bg-highlight-soft px-2 py-0.5 font-medium text-highlight-soft-foreground">Espera {waitLabel(item.awaiting_reply_since, now)}</span>
+                  ) : null}
+                  {item.do_not_contact ? <span className="font-medium text-destructive">No contactar</span> : null}
+                  <span className="ml-auto flex min-w-0 items-center gap-1">
+                    {agent ? (
+                      <>
+                        <span aria-hidden="true" className="grid size-5 shrink-0 place-items-center rounded-full bg-primary text-[0.625rem] font-bold text-primary-foreground">
+                          {initials(agent)}
+                        </span>
+                        <span className="max-w-28 truncate">{agent}</span>
+                      </>
+                    ) : (
+                      'Sin asignar'
+                    )}
+                  </span>
+                </span>
+              </span>
+            </Link>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}

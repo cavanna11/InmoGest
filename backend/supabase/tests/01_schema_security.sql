@@ -47,6 +47,7 @@ select set_eq(
   $$ select p.oid::regprocedure::text from pg_proc p join pg_namespace n on n.oid = p.pronamespace
      where n.nspname = 'public' and has_function_privilege('authenticated', p.oid, 'execute') $$,
   array[
+    'set_conversation_status(uuid,conversation_status)', 'inbox_conversations(uuid,text,text,integer)', 'inbox_counts(uuid)',
     'current_support_organization()', 'end_support_session()', 'health()', 'my_organizations()',
     'registration_legal_documents()', 'resolve_organization_slug(text)', 'start_support_session(uuid)',
     'accept_invitation(text)', 'create_organization(text,text,uuid[])', 'invitation_preview(text)',

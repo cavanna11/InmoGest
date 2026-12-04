@@ -196,6 +196,12 @@ Prioridad: **P0** imprescindible para el MVP · **P1** deseable en el MVP · **P
 | F-35 | Recordatorios de agenda por WhatsApp con plantillas, anticipación y horarios configurables (planes Profesional y Empresa) | P1 |
 | F-36 | Dónde está publicada cada propiedad: links a la web propia, Mercado Libre, Zonaprop y Argenprop, y sitio web de la inmobiliaria en su página pública | P1 |
 | F-37 | Publicación y sincronización en Mercado Libre por su API, con la cuenta de la inmobiliaria (ADR 0012) | P1 |
+| F-38 | Bandeja de equipo: vistas con contadores, búsqueda, estado de la conversación (abierta, pendiente, resuelta) y WhatsApp a pantalla completa | P0 |
+| F-39 | Etiquetas, carpetas, notas internas y datos propios del equipo en la conversación y el contacto | P1 |
+| F-40 | Respuestas guardadas, firma por usuario y mensajes programados por un agente | P1 |
+| F-41 | Propiedad sugerida en la conversación según la búsqueda del cliente, con envío en un toque | P1 |
+| F-42 | Envío desde Búsquedas a los clientes que coinciden, todos o elegidos | P1 |
+| F-43 | Estado de entrega y lectura de los mensajes enviados | P2 |
 
 F-33 no bloquea el lanzamiento del MVP. No se desarrollan integraciones particulares por proveedor de web como requisito inicial.
 
@@ -298,6 +304,17 @@ F-33 no bloquea el lanzamiento del MVP. No se desarrollan integraciones particul
 - Los mensajes enviados y recibidos quedan guardados en el CRM aunque el número se desconecte.
 - La cantidad de números conectados depende del plan.
 - API oficial de Meta: no se configura desde el sistema en el MVP; la inmobiliaria la solicita y SEISE la gestiona. Sus costos por mensaje los paga la inmobiliaria según las tarifas vigentes de Meta.
+
+### Bandeja de equipo (F-38 a F-42, aprobado el 04/12/2026, ADR 0014)
+- **Estado de la conversación:** abierta, pendiente (marca manual del agente: «quedó algo por hacer») o resuelta. Un mensaje nuevo del cliente, o una respuesta enviada desde el panel, reabre una conversación resuelta.
+- **Sin responder:** automático. El último mensaje es del cliente y la conversación no está resuelta. «Mayor tiempo de espera» ordena esas conversaciones por el primer mensaje que quedó sin respuesta. Un mensaje automático no cuenta como respuesta.
+- **Etiquetas y carpetas:** compartidas por el equipo. Una conversación puede tener varias etiquetas y está en una sola carpeta.
+- **Notas internas y datos propios:** solo los ve el equipo. Nunca se envían al cliente ni aparecen en páginas públicas.
+- **Permisos:** cualquier agente crea y usa etiquetas, carpetas, respuestas guardadas y notas. Borrar etiquetas, carpetas y respuestas guardadas queda para el dueño. Cada nota la edita o borra su autor o el dueño.
+- **Mensajes programados:** los escribe un agente para una conversación y cuentan como envío humano: no usan los límites ni el horario de los automáticos. Hasta 5 pendientes por conversación y hasta 60 días de anticipación. Se cancelan si el cliente pide la baja y, salvo que el agente lo desactive, si el cliente escribe antes.
+- **Envío a varios clientes (F-42):** hasta 20 destinatarios por tanda, con salida espaciada (30 segundos entre uno y otro), solo a contactos que ya escribieron a la inmobiliaria, sin baja y que no hayan recibido esa propiedad. Siempre con vista previa y confirmación. Son valores propios de SEISE para reducir riesgos; no garantizan que el número no sea restringido.
+- **Planes:** F-38 a F-43 están en todos los planes, porque nada de esto es automático.
+- La asistencia con IA para responder queda fuera de este alcance.
 
 ### Mensajes automáticos de WhatsApp
 Son automáticos los mensajes de las automatizaciones (F-20) y los recordatorios por WhatsApp (F-35). Las respuestas y envíos hechos por un agente desde el CRM son humanos y no cuentan para estos límites.
@@ -423,6 +440,10 @@ En los tiempos que dependen del proveedor de WhatsApp (Evolution API / WhatsApp)
 - **F-16:** el primer agente que abre una conversación sin asignar queda asignado; otro agente puede responderla igual, y cada respuesta muestra qué agente la envió y cuándo.
 - **F-16/F-17:** un mensaje de un número nuevo aparece en la bandeja y crea un contacto; un mensaje de un número registrado en un contacto se vincula a ese contacto.
 - **F-18:** la ficha enviada llega al cliente con fotos, texto y link a la página pública, y queda en el historial del contacto y de la propiedad.
+- **F-38:** cada vista muestra su contador; una conversación resuelta sale de las demás vistas y vuelve a «Todos» cuando el cliente escribe.
+- **F-39:** una nota interna nunca genera un envío por WhatsApp; otra inmobiliaria no ve etiquetas, carpetas, notas ni datos propios.
+- **F-40:** un mensaje programado no sale antes de su hora, se puede editar o cancelar mientras está pendiente y no sale en una cuenta en solo lectura.
+- **F-41/F-42:** una propiedad enviada marca la coincidencia como enviada; un envío a varios nunca incluye contactos «no contactar» ni sin conversación iniciada por ellos.
 - **F-19/F-20:** un mensaje automático nunca se envía a un contacto sin conversación previa, marcado como "no contactar" o fuera del horario permitido.
 - **F-20:** con los valores iniciales, un número no envía más de 30 mensajes automáticos por día ni más de 10 por hora, y entre dos envíos automáticos pasan al menos 15 segundos; los mensajes que exceden el límite quedan en cola.
 - **F-20:** un envío fallido se reintenta como máximo 2 veces y queda registrado con su error; un mismo evento no genera dos mensajes al mismo contacto.
