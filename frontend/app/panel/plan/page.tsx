@@ -10,6 +10,7 @@ import { PAYMENT_STATUS } from '@/modules/billing/schemas.ts';
 import { getOrganizationDetails } from '@/modules/organization/queries.ts';
 import { whatsappHref } from '@/components/landing/config.ts';
 import { PageSkeleton } from '@/components/ui/page-skeleton.tsx';
+import { SettingsTabs } from '@/modules/panel/settings-tabs.tsx';
 
 export const metadata: Metadata = { title: 'Plan y pago' };
 
@@ -25,6 +26,7 @@ const STATE_LABELS: Record<string, string> = {
 export default function PlanPage() {
   return (
     <div className="grid grid-cols-1 gap-6">
+      <SettingsTabs path="/panel/plan" />
       <PageHeader section="plan" title="Plan y pago" description="Tu plan, cuánto usás de cada límite y el informe de pago." />
       <Suspense fallback={<PageSkeleton variant="form" label="Cargando…" />}>
         <Plan />

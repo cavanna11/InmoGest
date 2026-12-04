@@ -4,9 +4,13 @@ import { useActionState, useState } from 'react';
 import { FormMessage, SubmitButton } from '@/components/form-feedback.tsx';
 import { Button } from '@/components/ui/button.tsx';
 import { ConfirmSubmit } from '@/components/ui/confirm-dialog.tsx';
-import { describedBy, Field, Input, Select } from '@/components/ui/form-controls.tsx';
+import { Field, FieldError, FieldLabel } from '@/components/ui/field.tsx';
+import { Input } from '@/components/ui/input.tsx';
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select.tsx';
+import { useFieldValidation } from '@/hooks/use-field-validation.ts';
+import { invitationSchema } from '@/lib/schemas.ts';
 import { Badge } from '@/components/ui/surfaces.tsx';
-import { idle, type FormState } from '@/lib/action.ts';
+import { formValues, idle, type FormState } from '@/lib/action.ts';
 import { changeMemberAction, inviteMemberAction, regenerateInvitationAction, revokeInvitationAction } from './actions.ts';
 
 /** Enlace de invitación para copiar. Es una credencial temporal: se muestra una sola vez. */
@@ -44,24 +48,48 @@ function ResultWithLink({ state }: { state: FormState }) {
   );
 }
 
+const parseInvitation = (data: FormData) => invitationSchema.safeParse(formValues(data));
+
 export function InviteForm({ disabled }: { disabled: boolean }) {
   const [state, action] = useActionState(inviteMemberAction, idle);
-  const e = state.fieldErrors ?? {};
+  const { formRef, onBlur, onSubmitCapture, error: e } = useFieldValidation(parseInvitation, state.fieldErrors);
   return (
     <div className="grid gap-4">
       <ResultWithLink state={state} />
-      <form action={action} className="grid gap-4 sm:grid-cols-[1fr_auto_auto] sm:items-end" noValidate>
+      <form ref={formRef} action={action} onBlur={onBlur} onSubmitCapture={onSubmitCapture} className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_10rem_auto] sm:items-start" noValidate>
         <fieldset disabled={disabled} className="contents">
-          <Field id="invite-email" label="Email" error={e.email}>
-            <Input id="invite-email" name="email" type="email" autoComplete="off" required aria-invalid={e.email ? true : undefined} aria-describedby={describedBy('invite-email', { error: e.email })} />
+          <Field data-invalid={e('email') ? true : undefined}>
+            <FieldLabel htmlFor="invite-email">Email de la persona</FieldLabel>
+            <Input
+              id="invite-email"
+              name="email"
+              type="email"
+              inputMode="email"
+              autoComplete="off"
+              placeholder="nombre@ejemplo.com"
+              required
+              aria-invalid={e('email') ? true : undefined}
+              aria-describedby={e('email') ? 'invite-email-error' : undefined}
+            />
+            {e('email') ? <FieldError id="invite-email-error">{e('email')}</FieldError> : null}
           </Field>
-          <Field id="invite-role" label="Rol" error={e.role}>
-            <Select id="invite-role" name="role" defaultValue="agent">
-              <option value="agent">Agente</option>
-              <option value="owner">Dueño</option>
+          <Field>
+            <FieldLabel htmlFor="invite-role">Rol</FieldLabel>
+            <Select name="role" defaultValue="agent" disabled={disabled}>
+              <SelectTrigger id="invite-role" className="w-full">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectGroup>
+                  <SelectItem value="agent">Agente</SelectItem>
+                  <SelectItem value="owner">Dueño</SelectItem>
+                </SelectGroup>
+              </SelectContent>
             </Select>
           </Field>
-          <SubmitButton pendingLabel="Invitando…">Invitar</SubmitButton>
+          <SubmitButton pendingLabel="Invitando…" className="sm:mt-[1.375rem]">
+            Invitar
+          </SubmitButton>
         </fieldset>
       </form>
     </div>

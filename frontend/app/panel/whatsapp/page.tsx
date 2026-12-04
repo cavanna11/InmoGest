@@ -8,6 +8,7 @@ import { ConnectForm, ConnectionQr, OfficialApiForm, RemoveConnectionButton } fr
 import { CONNECTION_STATUS } from '@/modules/whatsapp/labels.ts';
 import { getOpenApiRequest, listConnections } from '@/modules/whatsapp/queries.ts';
 import { PageSkeleton } from '@/components/ui/page-skeleton.tsx';
+import { SettingsTabs } from '@/modules/panel/settings-tabs.tsx';
 
 export const metadata: Metadata = { title: 'Conectar WhatsApp' };
 
@@ -28,6 +29,7 @@ async function WhatsApp() {
 
   return (
     <div className="grid gap-6">
+      <SettingsTabs path="/panel/whatsapp" />
       <PageHeader section="whatsapp" title="Conectar WhatsApp" description="Conectá el número de la inmobiliaria para recibir y responder desde el panel." />
 
       {!available ? (

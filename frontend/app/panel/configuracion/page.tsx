@@ -6,6 +6,7 @@ import { LogoForm, OrganizationSettingsForm } from '@/modules/organization/compo
 import { getOrganizationDetails, logoUrl } from '@/modules/organization/queries.ts';
 import { PageHeader } from '@/components/ui/page-header.tsx';
 import { PageSkeleton } from '@/components/ui/page-skeleton.tsx';
+import { SettingsTabs } from '@/modules/panel/settings-tabs.tsx';
 
 export const metadata: Metadata = { title: 'Datos de la inmobiliaria' };
 
@@ -30,6 +31,7 @@ async function OrganizationSettings() {
 
   return (
     <div className="grid gap-6">
+      <SettingsTabs path="/panel/configuracion" />
       <PageHeader section="configuracion" title="Datos de la inmobiliaria" description="Nombre, contacto, sitio web, moneda y logo." />
       {disabled ? <Alert variant="warning">La cuenta está en solo lectura: no se pueden hacer cambios.</Alert> : null}
       <Card>

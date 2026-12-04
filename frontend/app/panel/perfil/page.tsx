@@ -7,6 +7,7 @@ import { getOwnProfile } from '@/modules/organization/queries.ts';
 import { ProfileForm } from '@/modules/profile/components.tsx';
 import { PageHeader } from '@/components/ui/page-header.tsx';
 import { PageSkeleton } from '@/components/ui/page-skeleton.tsx';
+import { SettingsTabs } from '@/modules/panel/settings-tabs.tsx';
 
 export const metadata: Metadata = { title: 'Mi perfil' };
 
@@ -23,6 +24,7 @@ async function Profile() {
   const profile = await getOwnProfile(user.id);
   return (
     <div className="grid gap-6">
+      <SettingsTabs path="/panel/perfil" />
       <PageHeader section="perfil" title="Mi perfil" description="Tus datos y tu contraseña." />
       <Card>
         <CardTitle>Tus datos</CardTitle>

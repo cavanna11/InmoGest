@@ -8,6 +8,7 @@ import { ROLE_LABELS } from '@/modules/organization/labels.ts';
 import { getTeam } from '@/modules/organization/queries.ts';
 import { PageHeader } from '@/components/ui/page-header.tsx';
 import { PageSkeleton } from '@/components/ui/page-skeleton.tsx';
+import { SettingsTabs } from '@/modules/panel/settings-tabs.tsx';
 
 export const metadata: Metadata = { title: 'Equipo' };
 
@@ -33,6 +34,7 @@ async function Team() {
   const disabled = !organization.canWrite;
   return (
     <div className="grid gap-6">
+      <SettingsTabs path="/panel/equipo" />
       <PageHeader section="equipo" title="Equipo" description="Sumá agentes y administrá quién tiene acceso." />
       {disabled ? <Alert variant="warning">La cuenta está en solo lectura: no se pueden hacer cambios en el equipo.</Alert> : null}
 

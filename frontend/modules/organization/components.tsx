@@ -1,10 +1,17 @@
 'use client';
 
-import { useActionState, useState } from 'react';
+import { useActionState, useEffect, useState } from 'react';
+import { toast } from 'sonner';
 import { FormMessage, SubmitButton } from '@/components/form-feedback.tsx';
-import { describedBy, Field, Input, Select } from '@/components/ui/form-controls.tsx';
+import { Checkbox } from '@/components/ui/checkbox.tsx';
+import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel, FieldLegend, FieldSet } from '@/components/ui/field.tsx';
+import { describedBy, Field as LegacyField, Input as LegacyInput } from '@/components/ui/form-controls.tsx';
+import { Input } from '@/components/ui/input.tsx';
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select.tsx';
 import { Alert } from '@/components/ui/surfaces.tsx';
-import { idle } from '@/lib/action.ts';
+import { useFieldValidation } from '@/hooks/use-field-validation.ts';
+import { formValues, idle } from '@/lib/action.ts';
+import { organizationSettingsSchema } from '@/lib/schemas.ts';
 import { updateOrganizationAction, uploadLogoAction } from './actions.ts';
 
 export type OrganizationFormValues = {
@@ -19,66 +26,134 @@ export type OrganizationFormValues = {
   usdRate: number | null;
 };
 
+function parseSettings(data: FormData) {
+  return organizationSettingsSchema.safeParse(formValues(data));
+}
+
+function TextField({
+  name,
+  label,
+  hint,
+  error,
+  ...props
+}: { name: string; label: string; hint?: string | undefined; error?: string | undefined } & Omit<React.ComponentProps<'input'>, 'name'>) {
+  return (
+    <Field data-invalid={error ? true : undefined}>
+      <FieldLabel htmlFor={name}>{label}</FieldLabel>
+      <Input id={name} name={name} aria-invalid={error ? true : undefined} aria-describedby={error ? `${name}-error` : hint ? `${name}-hint` : undefined} {...props} />
+      {error ? <FieldError id={`${name}-error`}>{error}</FieldError> : hint ? <FieldDescription id={`${name}-hint`}>{hint}</FieldDescription> : null}
+    </Field>
+  );
+}
+
 export function OrganizationSettingsForm({ values, disabled }: { values: OrganizationFormValues; disabled: boolean }) {
   const [state, action] = useActionState(updateOrganizationAction, idle);
   const [slug, setSlug] = useState(values.slug);
-  const e = state.fieldErrors ?? {};
+  const [rateEnabled, setRateEnabled] = useState(values.usdRateEnabled);
+  const { formRef, onChange, onBlur, onSubmitCapture, error: e } = useFieldValidation(parseSettings, state.fieldErrors, { warnUnsaved: true });
+  useEffect(() => {
+    if (state.status === 'success' && state.message) toast.success(state.message);
+  }, [state]);
   const slugChanged = slug.trim() !== values.slug;
-  const slugHint = 'Se usa en las direcciones públicas de tus propiedades: /p/tu-inmobiliaria/…';
 
   return (
-    <form action={action} className="grid gap-4" noValidate>
-      <FormMessage state={state} />
-      <fieldset disabled={disabled} className="grid gap-4">
-        <Field id="name" label="Nombre de la inmobiliaria" error={e.name}>
-          <Input id="name" name="name" defaultValue={values.name} required aria-invalid={e.name ? true : undefined} aria-describedby={describedBy('name', { error: e.name })} />
-        </Field>
-        <Field id="slug" label="Dirección pública" hint={slugHint} error={e.slug}>
-          <Input
-            id="slug"
+    <form ref={formRef} action={action} onChange={onChange} onBlur={onBlur} onSubmitCapture={onSubmitCapture} className="grid gap-6" noValidate>
+      {state.status === 'error' ? <FormMessage state={state} /> : null}
+      <fieldset disabled={disabled} className="grid gap-6">
+        <FieldGroup>
+          <TextField name="name" label="Nombre de la inmobiliaria" defaultValue={values.name} required autoComplete="organization" error={e('name')} />
+          <TextField
             name="slug"
+            label="Dirección pública"
+            hint="Se usa en las direcciones públicas de tus propiedades: /p/tu-inmobiliaria/…"
             value={slug}
             onChange={(event) => setSlug(event.target.value)}
             autoCapitalize="none"
+            autoComplete="off"
             spellCheck={false}
-            aria-invalid={e.slug ? true : undefined}
-            aria-describedby={describedBy('slug', { hint: slugHint, error: e.slug })}
+            error={e('slug')}
           />
-        </Field>
-        {slugChanged ? (
-          <Alert variant="warning">
-            Al cambiar la dirección cambia la URL pública de la inmobiliaria. Los enlaces con la dirección anterior van a
-            redirigir a la nueva, y la anterior queda reservada para tu inmobiliaria.
-          </Alert>
-        ) : null}
-        <Field id="contactEmail" label="Email de contacto (opcional)" error={e.contactEmail}>
-          <Input id="contactEmail" name="contactEmail" type="email" defaultValue={values.contactEmail} aria-invalid={e.contactEmail ? true : undefined} aria-describedby={describedBy('contactEmail', { error: e.contactEmail })} />
-        </Field>
-        <Field id="contactPhone" label="Teléfono de contacto (opcional)" hint="Con característica, por ejemplo 11 2345-6789." error={e.contactPhone}>
-          <Input id="contactPhone" name="contactPhone" type="tel" defaultValue={values.contactPhone} aria-invalid={e.contactPhone ? true : undefined} aria-describedby={describedBy('contactPhone', { hint: true, error: e.contactPhone })} />
-        </Field>
-        <Field id="websiteUrl" label="Sitio web (opcional)" hint="Si tenés web propia, aparece en la página pública de cada propiedad." error={e.websiteUrl}>
-          <Input id="websiteUrl" name="websiteUrl" type="url" inputMode="url" placeholder="https://www.tuinmobiliaria.com.ar" defaultValue={values.websiteUrl} aria-invalid={e.websiteUrl ? true : undefined} aria-describedby={describedBy('websiteUrl', { hint: true, error: e.websiteUrl })} />
-        </Field>
-        <Field id="defaultCurrency" label="Moneda por defecto" error={e.defaultCurrency}>
-          <Select id="defaultCurrency" name="defaultCurrency" defaultValue={values.defaultCurrency}>
-            <option value="ARS">Pesos (ARS)</option>
-            <option value="USD">Dólares (USD)</option>
-          </Select>
-        </Field>
-        <label className="flex items-start gap-2 text-sm">
-          <input type="checkbox" name="agentsCanReassign" defaultChecked={values.agentsCanReassign} className="mt-0.5 size-4 accent-primary" />
-          <span>Los agentes pueden reasignar contactos, conversaciones y tareas a otros agentes.</span>
-        </label>
-        <label className="flex items-start gap-2 text-sm">
-          <input type="checkbox" name="usdRateEnabled" defaultChecked={values.usdRateEnabled} className="mt-0.5 size-4 accent-primary" />
-          <span>Comparar búsquedas y propiedades en distinta moneda usando una cotización manual.</span>
-        </label>
-        <Field id="usdRate" label="Cotización USD/ARS" hint="Pesos por dólar. Solo se usa si la opción anterior está habilitada." error={e.usdRate}>
-          <Input id="usdRate" name="usdRate" inputMode="decimal" defaultValue={values.usdRate ?? ''} />
-        </Field>
+          {slugChanged ? (
+            <Alert variant="warning">
+              Al cambiar la dirección cambia la URL pública de la inmobiliaria. Los enlaces con la dirección anterior van a
+              redirigir a la nueva, y la anterior queda reservada para tu inmobiliaria.
+            </Alert>
+          ) : null}
+          <div className="grid gap-6 sm:grid-cols-2">
+            <TextField name="contactEmail" label="Email de contacto (opcional)" type="email" inputMode="email" autoComplete="email" defaultValue={values.contactEmail} error={e('contactEmail')} />
+            <TextField name="contactPhone" label="Teléfono de contacto (opcional)" type="tel" inputMode="tel" autoComplete="tel" hint="Con característica, por ejemplo 11 2345-6789." defaultValue={values.contactPhone} error={e('contactPhone')} />
+          </div>
+          <TextField
+            name="websiteUrl"
+            label="Sitio web (opcional)"
+            type="url"
+            inputMode="url"
+            autoComplete="url"
+            placeholder="https://www.tuinmobiliaria.com.ar"
+            hint="Si tenés web propia, aparece en la página pública de cada propiedad."
+            defaultValue={values.websiteUrl}
+            error={e('websiteUrl')}
+          />
+          <Field data-invalid={e('defaultCurrency') ? true : undefined}>
+            <FieldLabel htmlFor="defaultCurrency">Moneda por defecto</FieldLabel>
+            <Select name="defaultCurrency" defaultValue={values.defaultCurrency} disabled={disabled}>
+              <SelectTrigger id="defaultCurrency" className="w-full sm:max-w-xs" aria-describedby="defaultCurrency-hint">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectGroup>
+                  <SelectItem value="ARS">Pesos (ARS)</SelectItem>
+                  <SelectItem value="USD">Dólares (USD)</SelectItem>
+                </SelectGroup>
+              </SelectContent>
+            </Select>
+            <FieldDescription id="defaultCurrency-hint">Con la que arrancan las propiedades nuevas.</FieldDescription>
+          </Field>
+        </FieldGroup>
+
+        <FieldSet>
+          <FieldLegend>Cómo trabaja el equipo</FieldLegend>
+          <Field orientation="horizontal">
+            <Checkbox id="agentsCanReassign" name="agentsCanReassign" defaultChecked={values.agentsCanReassign} disabled={disabled} />
+            <FieldLabel htmlFor="agentsCanReassign" className="font-normal">
+              Los agentes pueden reasignar contactos, conversaciones y tareas a otros agentes
+            </FieldLabel>
+          </Field>
+        </FieldSet>
+
+        <FieldSet>
+          <FieldLegend>Dólar para comparar</FieldLegend>
+          <Field orientation="horizontal">
+            <Checkbox
+              id="usdRateEnabled"
+              name="usdRateEnabled"
+              checked={rateEnabled}
+              onCheckedChange={(checked) => setRateEnabled(checked === true)}
+              disabled={disabled}
+            />
+            <FieldLabel htmlFor="usdRateEnabled" className="font-normal">
+              Comparar búsquedas y propiedades en distinta moneda con una cotización manual
+            </FieldLabel>
+          </Field>
+          <TextField
+            name="usdRate"
+            label="Pesos por dólar"
+            inputMode="decimal"
+            autoComplete="off"
+            placeholder="1.200"
+            hint={rateEnabled ? 'Ej.: si un cliente busca hasta USD 100.000, también ve propiedades en pesos hasta ese valor.' : 'Activá la opción de arriba para usarla.'}
+            defaultValue={values.usdRate ?? ''}
+            // Solo lectura (no deshabilitado) mientras la opción está apagada: así el valor guardado se
+            // sigue enviando y no se pierde al guardar.
+            readOnly={!rateEnabled}
+            aria-disabled={!rateEnabled || undefined}
+            className="sm:max-w-40 read-only:bg-muted read-only:text-muted-foreground"
+            error={e('usdRate')}
+          />
+        </FieldSet>
+
         <div>
-          <SubmitButton>Guardar cambios</SubmitButton>
+          <SubmitButton pendingLabel="Guardando…">Guardar cambios</SubmitButton>
         </div>
       </fieldset>
     </form>
@@ -98,9 +173,9 @@ export function LogoForm({ currentLogoUrl, disabled }: { currentLogoUrl: string 
         <p className="text-sm text-muted-foreground">Todavía no cargaste un logo.</p>
       )}
       <fieldset disabled={disabled} className="grid gap-4">
-        <Field id="logo" label="Imagen del logo" hint="PNG, JPG o WebP, hasta 2 MB." error={e.logo}>
-          <Input id="logo" name="logo" type="file" accept="image/png,image/jpeg,image/webp" aria-invalid={e.logo ? true : undefined} aria-describedby={describedBy('logo', { hint: true, error: e.logo })} />
-        </Field>
+        <LegacyField id="logo" label="Imagen del logo" hint="PNG, JPG o WebP, hasta 2 MB." error={e.logo}>
+          <LegacyInput id="logo" name="logo" type="file" accept="image/png,image/jpeg,image/webp" aria-invalid={e.logo ? true : undefined} aria-describedby={describedBy('logo', { hint: true, error: e.logo })} />
+        </LegacyField>
         <div>
           <SubmitButton variant="outline" pendingLabel="Subiendo…">
             Subir logo

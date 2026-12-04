@@ -84,6 +84,10 @@ Al agregar con el CLI (`npx shadcn@latest add <componente> -c frontend`):
   - **Visitas:** de los próximos 7 días, agrupadas por día con "Hoy" y "Mañana" marcados. Cada una tiene botón para llamar y se cierra con Realizada, No asistió o Cancelar, todas con "Deshacer". También se puede reprogramar.
   - **Tareas pendientes:** las vencidas resaltadas, con Hecha o Cancelar y "Deshacer".
   - **Altas:** "Agendar visita" y "Nueva tarea" se abren en un `Sheet` (al costado en la compu, desde abajo en el celular), con buscador de cliente y propiedad (`components/ui/search-select.tsx`, shadcn Combobox). Con `?agendar=1` o `?tarea=1` se abren solos.
+- **Configuración:**
+  - **Pestañas comunes** (`modules/panel/settings-tabs.tsx`) en Inmobiliaria, Equipo, Conectar WhatsApp, Integraciones, Plan y pago y Mi perfil. Usan la misma lista que el menú lateral, así un agente no ve pestañas que no puede usar. En el celular la pestaña actual queda a la vista.
+  - **Formularios** de datos de la inmobiliaria, perfil e invitación: shadcn `Field`, validación en el campo con el esquema del servidor y aviso al guardar.
+  - **Cotización USD/ARS:** queda en solo lectura (no deshabilitada) mientras la opción está apagada, para no perder el valor guardado.
 - **Código de propiedad:** `PropertyCode` (`components/ui/property-code.tsx`) lo muestra con forma de llavero. Es el elemento propio del panel para reconocer una propiedad.
 - **Carga:** `PageSkeleton` (`components/ui/page-skeleton.tsx`) con la forma del contenido, en lugar de un "Cargando…" suelto.
 

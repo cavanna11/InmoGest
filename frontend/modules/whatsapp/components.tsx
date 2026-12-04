@@ -4,7 +4,10 @@ import { MessageCircle } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useActionState, useEffect, useState } from 'react';
 import { FormMessage, SubmitButton } from '@/components/form-feedback.tsx';
+import { Checkbox } from '@/components/ui/checkbox.tsx';
 import { ConfirmSubmit } from '@/components/ui/confirm-dialog.tsx';
+import { Field, FieldError, FieldLabel } from '@/components/ui/field.tsx';
+import { Textarea } from '@/components/ui/textarea.tsx';
 import { Select } from '@/components/ui/form-controls.tsx';
 import { idle } from '@/lib/action.ts';
 import { createClient } from '@/lib/supabase/browser.ts';
@@ -62,11 +65,15 @@ export function ConnectForm() {
   return (
     <form action={action} className="grid gap-3">
       <FormMessage state={state} />
-      <label className="flex items-start gap-2">
-        <input type="checkbox" name="guidelines" className="mt-1 size-4" />
-        <span>Leí las pautas y entiendo que la conexión por QR no es oficial y que el número puede ser restringido.</span>
-      </label>
-      {state.fieldErrors?.guidelines ? <p className="text-destructive">{state.fieldErrors.guidelines}</p> : null}
+      <Field orientation="horizontal" data-invalid={state.fieldErrors?.guidelines ? true : undefined}>
+        <Checkbox id="guidelines" name="guidelines" aria-invalid={state.fieldErrors?.guidelines ? true : undefined} aria-describedby={state.fieldErrors?.guidelines ? 'guidelines-error' : undefined} />
+        <FieldLabel htmlFor="guidelines" className="font-normal">
+          Leí las pautas y entiendo que la conexión por QR no es oficial y que el número puede ser restringido.
+        </FieldLabel>
+      </Field>
+      {state.fieldErrors?.guidelines ? (
+        <FieldError id="guidelines-error">{state.fieldErrors.guidelines}</FieldError>
+      ) : null}
       <SubmitButton className="justify-self-start" pendingLabel="Conectando…">
         Aceptar y conectar
       </SubmitButton>
@@ -137,16 +144,10 @@ export function OfficialApiForm({ disabled }: { disabled: boolean }) {
   return (
     <form action={action} className="grid gap-3">
       <FormMessage state={state} />
-      <label htmlFor="notes" className="text-sm font-medium">
-        Comentario (opcional)
-      </label>
-      <textarea
-        id="notes"
-        name="notes"
-        maxLength={1000}
-        disabled={disabled}
-        className="flex min-h-20 w-full rounded-md border border-input bg-background px-3 py-2 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:text-sm"
-      />
+      <Field>
+        <FieldLabel htmlFor="notes">Comentario (opcional)</FieldLabel>
+        <Textarea id="notes" name="notes" maxLength={1000} disabled={disabled} className="min-h-20" />
+      </Field>
       <SubmitButton variant="outline" className="justify-self-start" disabled={disabled} pendingLabel="Enviando…">
         Solicitar API oficial
       </SubmitButton>

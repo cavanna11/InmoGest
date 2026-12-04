@@ -14,6 +14,7 @@ import { ApiTokenForm } from '@/modules/integrations/components.tsx';
 import { getApiTokens, getMercadoLibreConnection } from '@/modules/integrations/queries.ts';
 import { connectMercadoLibreAction, disconnectMercadoLibreAction } from '@/modules/mercadolibre/actions.ts';
 import { PageSkeleton } from '@/components/ui/page-skeleton.tsx';
+import { SettingsTabs } from '@/modules/panel/settings-tabs.tsx';
 
 export const metadata: Metadata = { title: 'Integraciones' };
 
@@ -54,6 +55,7 @@ async function Integrations({ searchParams }: { searchParams: Promise<Record<str
 
   return (
     <div className="grid gap-6">
+      <SettingsTabs path="/panel/integraciones" />
       <PageHeader section="integraciones" title="Integraciones" description="Mercado Libre y la web de tu inmobiliaria." />
       {disabled ? <Alert variant="warning">La cuenta está en solo lectura: no se pueden hacer cambios.</Alert> : null}
       {message ? <Alert variant={message.variant}>{message.text}</Alert> : null}
