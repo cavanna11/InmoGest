@@ -23,7 +23,7 @@
 |---|---|
 | `plans` | Planes comerciales: código, nombre, precio de referencia USD, `max_users`, `max_properties`, `max_whatsapp_numbers` (nullable = sin definir), `includes_automations`. Editable solo por el superadministrador. |
 | `platform_settings` | Configuración global: límites de WhatsApp (30/día, 10/hora, 15 s, 2 reintentos), horario permitido de automáticos, ventana de anti-abuso del registro. Una fila, versionada. |
-| `platform_admins` | Usuarios de SEISE con acceso al panel. `is_principal` marca al superadministrador principal (único). |
+| `platform_admins` | Usuarios de SEISE con acceso al panel. `is_principal` marca al superadministrador principal (único); `can_manage`, a los administradores completos, que pueden lo mismo que él (ADR 0013). Sin ninguna de las dos: solo ver. |
 | `support_sessions` | Sesiones de «Ingresar como»: usuario, inmobiliaria, inicio, fin. Una abierta por usuario como máximo. |
 | `legal_documents` | Versiones de términos y política de privacidad. |
 | `payment_reports` | Pagos por transferencia informados por el dueño: plan, meses, monto, referencia, comprobante (bucket privado `payment-receipts`), estado (pendiente, aprobado, rechazado), quién lo revisó. `approve_payment` activa la suscripción. Migración `20261103160000_payments_platform.sql`. |
@@ -165,13 +165,14 @@ Migraciones en `backend/supabase/migrations/`:
 | `20261031200000_base.sql` | Extensiones (`citext`, `pgcrypto`), esquema `app`, enums, `set_updated_at`, revocación de permisos por defecto de Supabase en `public`. |
 | `20261031200100_platform.sql` | `plans` (con los 3 planes del PRD), `platform_settings` (una fila versionada), `platform_admins`, `legal_documents`, `audit_logs`, `rate_limits`. |
 | `20261031200200_tenancy.sql` | `organizations`, `profiles` (trigger sobre `auth.users`), `memberships`, `invitations`, `legal_acceptances`, `support_sessions`. |
-| `20261031200300_permissions.sql` | `app.organization_state`, `is_member`, `is_owner`, `can_read`, `can_write`, `is_platform_admin`, `is_principal`; RPC `start_support_session`, `end_support_session`, `current_support_organization`, `my_organizations`. |
+| `20261031200300_permissions.sql` | `app.organization_state`, `is_member`, `is_owner`, `can_read`, `can_write`, `is_platform_admin`, `is_principal` (desde ADR 0013: principal o administrador completo); RPC `start_support_session`, `end_support_session`, `current_support_organization`, `my_organizations`. |
 | `20261031200400_rules.sql` | Último dueño, límite de usuarios del plan, columnas de plataforma protegidas, claves inmutables, auditoría de miembros, invitaciones, planes y configuración global. |
 | `20261031200500_rls.sql` | RLS habilitada y forzada en todas las tablas, grants explícitos y políticas. |
 | `20261031200600_jobs.sql` | `jobs` y RPC `enqueue_job`, `claim_jobs`, `complete_job`, `fail_job`; `hit_rate_limit`; `health()`. |
 | `20261101120000_fix_prevent_tenant_key_change.sql` | Corrección detectada por pgTAP: el trigger de claves inmutables fallaba en todo UPDATE de `invitations` (referenciaba `new.user_id`). |
 | `20261102100000_organization_slugs.sql` | `organization_slug_history` (slugs anteriores reservados para siempre), validación IG005, `app.available_organization_slug`, RPC pública `resolve_organization_slug` y auditoría del cambio (ADR 0008). |
 | `20261102100100_legal_publication.sql` | `legal_documents.is_draft`; `platform_settings.current_terms_id`, `current_privacy_id`, `allow_draft_legal_documents`; `legal_acceptances.document_is_draft`; validaciones IG006 y RPC pública `registration_legal_documents` (ADR 0009). |
+| `20261203150000_platform_full_admins.sql` | Administradores completos del súper panel (ADR 0013): `platform_admins.can_manage`; `app.is_principal()` y `app.support_organization_id()` los reconocen; RPC `platform_add_admin(uuid, boolean)`, `platform_set_admin_level` y `platform_team` con el nivel. |
 
 Aplicadas al proyecto de desarrollo el 01/11/2026 con `npm run db:push -- --seed`; `npm run test:db`: 170 aserciones, 0 fallas. Los tipos generados (`npm run db:types`) están en `backend/shared/src/database.types.ts` y tipan todos los clientes de Supabase. Regenerarlos después de cada migración.
 

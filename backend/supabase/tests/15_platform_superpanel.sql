@@ -89,4 +89,42 @@ select public.platform_remove_admin('a7000000-0000-4000-a000-000000000009');
 select ok(not exists (select 1 from public.platform_team() where user_id = 'a7000000-0000-4000-a000-000000000009'), 'el principal quita administradores');
 select is(tests.error_of($$ select public.platform_remove_admin('a7000000-0000-4000-a000-000000000008') $$) ->> 'sqlstate', 'IG004', 'el principal no se puede quitar');
 
+-- =============================================================================
+-- Administradores completos (ADR 0013): hacen lo mismo que el principal, salvo tocarlo a él
+-- =============================================================================
+select tests.create_user('a7000000-0000-4000-a000-00000000000a', 'completo@super.test');
+select public.platform_add_admin('a7000000-0000-4000-a000-00000000000a', true);
+select ok((select can_manage from public.platform_team() where user_id = 'a7000000-0000-4000-a000-00000000000a'), 'el principal suma un administrador completo');
+select is((select can_manage from public.platform_team() where user_id = 'a7000000-0000-4000-a000-000000000002'), false, 'el administrador de solo ver sigue sin gestionar');
+select is((select count(*)::int from public.platform_team() where is_principal), 1, 'sigue habiendo un solo principal');
+
+select tests.authenticate_as('a7000000-0000-4000-a000-00000000000a');
+select ok(app.is_principal(), 'el administrador completo puede gestionar la plataforma');
+insert into ids select 'org2', public.platform_create_organization('Inmo Completa', 'inmo-completa', 'a7000000-0000-4000-a000-000000000001', 'initial');
+select isnt((select id from ids where name = 'org2'), null, 'el administrador completo crea inmobiliarias');
+select public.start_support_session((select id from ids where name = 'org2'));
+select is(app.support_organization_id(), (select id from ids where name = 'org2'), 'el administrador completo usa «Ingresar como»');
+select isnt(public.create_contact((select id from ids where name = 'org2'), 'Contacto de soporte'), null, 'y opera dentro de la inmobiliaria');
+select public.end_support_session();
+select public.platform_add_admin('a7000000-0000-4000-a000-000000000009');
+select ok(exists (select 1 from public.platform_team() where user_id = 'a7000000-0000-4000-a000-000000000009'), 'el administrador completo suma gente al equipo');
+select public.platform_set_admin_level('a7000000-0000-4000-a000-000000000009', true);
+select ok((select can_manage from public.platform_team() where user_id = 'a7000000-0000-4000-a000-000000000009'), 'y cambia el nivel de otro');
+select public.platform_remove_admin('a7000000-0000-4000-a000-000000000009');
+select ok(not exists (select 1 from public.platform_team() where user_id = 'a7000000-0000-4000-a000-000000000009'), 'y lo quita');
+select is(tests.error_of($$ select public.platform_remove_admin('a7000000-0000-4000-a000-000000000008') $$) ->> 'sqlstate', 'IG004', 'el administrador completo no puede quitar al principal');
+select is(tests.error_of($$ select public.platform_set_admin_level('a7000000-0000-4000-a000-000000000008', false) $$) ->> 'sqlstate', 'IG004', 'ni cambiarle el nivel');
+select public.platform_add_admin('a7000000-0000-4000-a000-000000000008', false);
+select ok((select is_principal from public.platform_admins where user_id = 'a7000000-0000-4000-a000-000000000008'), 'volver a sumarlo no le cambia nada al principal');
+
+select tests.authenticate_as('a7000000-0000-4000-a000-000000000002');
+select is(tests.error_of($$ select public.platform_add_admin('a7000000-0000-4000-a000-000000000009', true) $$) ->> 'sqlstate', 'IG004', 'un administrador de solo ver no suma gente');
+select is(tests.error_of($$ select public.platform_set_admin_level('a7000000-0000-4000-a000-00000000000a', false) $$) ->> 'sqlstate', 'IG004', 'ni cambia niveles');
+select is(tests.error_of($$ select public.start_support_session((select id from ids where name = 'org2')) $$) ->> 'sqlstate', 'IG004', 'ni usa «Ingresar como»');
+
+select tests.authenticate_as('a7000000-0000-4000-a000-000000000008');
+select public.platform_set_admin_level('a7000000-0000-4000-a000-00000000000a', false);
+select tests.authenticate_as('a7000000-0000-4000-a000-00000000000a');
+select ok(not app.is_principal(), 'al pasarlo a solo ver, deja de gestionar');
+
 select * from finish();

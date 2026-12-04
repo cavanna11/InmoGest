@@ -42,7 +42,7 @@ async function Organizations({ searchParams }: { searchParams: Promise<Record<st
       {params.eliminada === '1' ? <Alert variant="success">Inmobiliaria eliminada para siempre, con sus datos y archivos.</Alert> : null}
       {params.eliminada === 'archivos' ? <Alert variant="warning">Eliminamos la inmobiliaria y sus datos, pero algunos archivos no se pudieron borrar de Storage.</Alert> : null}
 
-      {role.isPrincipal ? (
+      {role.canManage ? (
         <Card>
           <details>
             <summary className="cursor-pointer font-semibold text-primary">+ Nueva inmobiliaria</summary>

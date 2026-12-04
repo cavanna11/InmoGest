@@ -654,14 +654,14 @@ isOneToOne: false
                   ]
                 },"platform_admins": {
                   Row: {
-                    "created_at": string,"is_principal": boolean,"user_id": string
+                    "can_manage": boolean,"created_at": string,"is_principal": boolean,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"is_principal"?: boolean,"user_id": string
+                    "can_manage"?: boolean,"created_at"?: string,"is_principal"?: boolean,"user_id": string
                   }
                   Update: {
-                    "created_at"?: string,"is_principal"?: boolean,"user_id"?: string
+                    "can_manage"?: boolean,"created_at"?: string,"is_principal"?: boolean,"user_id"?: string
                   }
                   Relationships: [
                     
@@ -1191,7 +1191,7 @@ isOneToOne: false
             }[]
                            },
 "platform_add_admin":
-{ Args: { "p_user_id": string }; Returns: undefined
+{ Args: { "p_can_manage"?: boolean,"p_user_id": string }; Returns: undefined
                            },
 "platform_create_organization":
 { Args: { "p_name": string,"p_owner_user_id": string,"p_plan_code": string,"p_slug_base": string,"p_trial_days"?: number }; Returns: string
@@ -1220,12 +1220,15 @@ isOneToOne: false
 "platform_resolve_whatsapp_api_request":
 { Args: { "p_id": string }; Returns: undefined
                            },
+"platform_set_admin_level":
+{ Args: { "p_can_manage": boolean,"p_user_id": string }; Returns: undefined
+                           },
 "platform_set_deleted":
 { Args: { "p_deleted": boolean,"p_organization_id": string }; Returns: undefined
                            },
 "platform_team":
 { Args: Record<PropertyKey, never>; Returns: {
-              "created_at": string,"email": string,"full_name": string,"is_principal": boolean,"user_id": string
+              "can_manage": boolean,"created_at": string,"email": string,"full_name": string,"is_principal": boolean,"user_id": string
             }[]
                            },
 "platform_whatsapp_api_requests":

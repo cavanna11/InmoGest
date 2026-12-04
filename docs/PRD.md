@@ -56,7 +56,11 @@ Objetivos iniciales para medir el producto. Se revisan con datos reales del pilo
 
 Roles reservados para más adelante (no en MVP): administrativo, supervisor.
 
-Otros usuarios de SEISE con acceso al panel de superadministrador: **[A CONFIRMAR si existen y con qué permisos]**. «Ingresar como» es exclusivo del superadministrador principal.
+Otros usuarios de SEISE con acceso al panel de superadministrador (ADR 0013, 03/12/2026):
+- **Administrador completo:** hace lo mismo que el superadministrador principal, incluido «Ingresar como» y sumar o quitar gente del equipo. No puede quitar al principal ni cambiarle el nivel.
+- **Solo ver:** ve el panel sin hacer cambios ni entrar a las inmobiliarias.
+
+El superadministrador principal es único. En adelante, donde este documento dice «superadministrador principal» con respecto a permisos, vale también para los administradores completos.
 
 Una persona puede pertenecer a más de una inmobiliaria con roles distintos y elegir en cuál trabaja.
 
@@ -184,7 +188,7 @@ Prioridad: **P0** imprescindible para el MVP · **P1** deseable en el MVP · **P
 | F-27 | Estados de cuenta: prueba, activa, solo lectura, bloqueada, eliminada | P0 |
 | F-28 | Informe de pago por transferencia y activación manual por SEISE | P0 |
 | F-29 | Panel de superadministrador (inmobiliarias, estados, planes, límites de plan, límites globales de WhatsApp) | P0 |
-| F-30 | «Ingresar como» para el superadministrador principal | P0 |
+| F-30 | «Ingresar como» para el superadministrador principal y los administradores completos (ADR 0013) | P0 |
 | F-31 | Cotización manual USD/ARS para matching entre monedas (desactivado por defecto) | P1 |
 | F-32 | Pedido de API oficial de WhatsApp (formulario a SEISE) | P1 |
 | F-33 | API o feed de propiedades para integrar con las webs propias de las inmobiliarias | P1 |
@@ -222,7 +226,7 @@ F-33 no bloquea el lanzamiento del MVP. No se desarrollan integraciones particul
 - Plan durante la prueba gratis: **[A CONFIRMAR: qué límites y funcionalidades tiene]**.
 
 ### Cuentas y estados
-- Cada inmobiliaria es un espacio aislado: ningún usuario ve datos de otra inmobiliaria. Se garantiza en la base de datos, no solo en la pantalla. La única excepción es el superadministrador principal mediante «Ingresar como».
+- Cada inmobiliaria es un espacio aislado: ningún usuario ve datos de otra inmobiliaria. Se garantiza en la base de datos, no solo en la pantalla. La única excepción es el superadministrador principal (o un administrador completo, ADR 0013) mediante «Ingresar como».
 - Toda inmobiliaria tiene siempre al menos un dueño activo.
 - Estados de cuenta: **prueba (14 días) → activa → solo lectura (30 días) → bloqueada (datos conservados 90 días) → eliminada**. Desde prueba, solo lectura o bloqueada se puede volver a activa al activarse una suscripción.
 - En **solo lectura**:
@@ -232,8 +236,8 @@ F-33 no bloquea el lanzamiento del MVP. No se desarrollan integraciones particul
 - En **bloqueada**: nadie de la inmobiliaria puede ingresar; los datos se conservan y se eliminan al cumplirse los 90 días.
 - Solo SEISE cambia plan y estado de cuenta. La suscripción se activa manualmente tras verificar la transferencia bancaria.
 
-### «Ingresar como» (superadministrador principal)
-- Solo el superadministrador principal (dueño del sistema) tiene este acceso.
+### «Ingresar como» (superadministrador principal y administradores completos)
+- Solo el superadministrador principal (dueño del sistema) y los administradores completos que él suma (ADR 0013) tienen este acceso.
 - Puede entrar a cualquier inmobiliaria y operar como si fuera parte de ella: consultar, crear, editar y eliminar información, y usar todas las funcionalidades y configuraciones de la inmobiliaria.
 - No se le aplican las restricciones de los usuarios de una inmobiliaria ni las del estado de la cuenta, y no hay bloqueos de operaciones. Única regla que se mantiene: la inmobiliaria debe conservar al menos un dueño activo (puede reemplazarlo, designando otro antes de quitar al último).
 - La sesión no tiene duración máxima.
@@ -382,7 +386,7 @@ En los tiempos que dependen del proveedor de WhatsApp (Evolution API / WhatsApp)
 ### «Ingresar como»
 - **F-30:** el superadministrador principal puede entrar a cualquier inmobiliaria y crear, editar y eliminar cualquier dato y configuración, incluso si la cuenta está en solo lectura o bloqueada.
 - **F-30:** el superadministrador principal no puede quitar al último dueño activo de una inmobiliaria; sí puede designar otro dueño y después quitar al anterior.
-- **F-30:** ningún otro usuario (dueños, agentes ni otros usuarios de SEISE) puede usar «Ingresar como».
+- **F-30:** ningún otro usuario (dueños, agentes ni usuarios de SEISE de solo ver) puede usar «Ingresar como». Los administradores completos sí (ADR 0013).
 - **F-30:** durante la sesión la interfaz muestra la inmobiliaria en la que se está operando; al salir, el superadministrador vuelve al panel y ya no ve datos de esa inmobiliaria.
 
 ### Usuarios y permisos
@@ -438,7 +442,7 @@ En los tiempos que dependen del proveedor de WhatsApp (Evolution API / WhatsApp)
 | **Protección de datos personales (Ley 25.326):** la inmobiliaria carga datos de terceros (clientes, propietarios). | La inmobiliaria es responsable de los datos que carga y administra; SEISE es proveedor del servicio, según los términos. Política de privacidad publicada; aislamiento por inmobiliaria en la base de datos; exportación disponible; eliminación al cumplirse la retención. |
 | **Consentimiento para mensajes:** envíos no deseados, reclamos de clientes finales. | Automáticos solo a quien ya conversó con la inmobiliaria; opción de baja ("no contactar") respetada por el sistema; horario permitido; plan Inicial sin automatizaciones. |
 | **Términos y condiciones:** responsabilidades poco claras ante bloqueos, pérdida de datos o accesos de soporte. | Aceptación obligatoria al registrarse, con versión registrada. Contenido mínimo en §10. Revisión profesional antes del lanzamiento comercial. |
-| **Acceso total del superadministrador principal («Ingresar como»):** errores o modificaciones indebidas dentro de una cuenta, sin restricciones técnicas. | Acceso exclusivo del superadministrador principal; indicación permanente de la inmobiliaria en la que opera; entrada y salida explícitas; acceso informado en los términos. El superadministrador principal asume expresamente este riesgo. |
+| **Acceso total del superadministrador principal («Ingresar como»):** errores o modificaciones indebidas dentro de una cuenta, sin restricciones técnicas. | Acceso limitado al superadministrador principal y a los administradores completos que él designa (ADR 0013); indicación permanente de la inmobiliaria en la que opera; entrada y salida explícitas; acceso informado en los términos. El superadministrador principal asume expresamente este riesgo. |
 | **Dependencia de proveedores** (Supabase, Vercel, Evolution API / WhatsApp, hosting del VPS). | Integración de WhatsApp detrás de una interfaz propia para poder cambiar de proveedor (QR ↔ API oficial); backups de la base; exportación de datos para las inmobiliarias; monitoreo del estado de cada conexión; objetivos de rendimiento que separan la parte del proveedor. |
 | **Abandono durante el onboarding** (registro sin uso real). | Asistente de configuración con progreso; importación CSV con plantilla; posibilidad de saltear y retomar pasos; notificación de pasos pendientes. |
 | **Carga manual de pagos:** demoras en la activación tras la transferencia. | Informe de pago desde el sistema; lista de pagos informados en el panel de superadministrador; la cuenta en solo lectura no pierde datos ni mensajes entrantes mientras se verifica. |

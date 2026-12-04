@@ -12,8 +12,9 @@ import { setActiveOrganizationCookie } from '@/lib/tenant.ts';
 
 const uuid = z.uuid();
 
+/** Puede gestionar la plataforma: el principal o un administrador completo (ADR 0013). */
 async function principalOnly(): Promise<boolean> {
-  return (await getPlatformRole()).isPrincipal;
+  return (await getPlatformRole()).canManage;
 }
 
 function orgPath(id: string) {

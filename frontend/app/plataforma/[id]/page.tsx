@@ -38,7 +38,7 @@ export default async function PlatformOrganizationPage({ params, searchParams }:
       if (data) receipts.set(report.id, data.signedUrl);
     }
   }
-  const can = role.isPrincipal;
+  const can = role.canManage;
   const hidden = <input type="hidden" name="organizationId" value={id} />;
   const suspendFormId = 'suspend-form';
   const enterFormId = 'enter-form';

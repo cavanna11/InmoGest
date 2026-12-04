@@ -1,6 +1,6 @@
 # ADR 0003 — «Ingresar como» mediante sesión de soporte reconocida por RLS
 
-- Estado: accepted
+- Estado: accepted (ampliado por ADR 0013: también lo usan los administradores completos)
 - Fecha: 2026-10-31
 
 ## Contexto

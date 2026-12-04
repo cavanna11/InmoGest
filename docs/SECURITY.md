@@ -21,7 +21,7 @@
 |---|---|
 | Agente | Lectura y escritura de todos los datos comerciales de su inmobiliaria (contactos, conversaciones, propiedades, búsquedas, agenda, tareas), sin importar la asignación. Reasignar solo si el dueño lo habilitó. |
 | Dueño | Lo del agente + configuración, miembros, embudo, WhatsApp, unificación, fusión, importación, reportes. |
-| Superadministrador principal | Panel de plataforma + «Ingresar como» con acceso de dueño sin restricciones de estado de cuenta, en una inmobiliaria por vez. Única regla que lo limita: el último dueño activo. |
+| Superadministrador principal y administradores completos (ADR 0013) | Panel de plataforma + «Ingresar como» con acceso de dueño sin restricciones de estado de cuenta, en una inmobiliaria por vez. Única regla que lo limita: el último dueño activo. |
 | Otros usuarios de SEISE | **[A CONFIRMAR si existen]**. Sin «Ingresar como». |
 | Servidor (webhooks, worker) | Clave secreta de Supabase, sin RLS. Cada operación filtra por `organization_id` derivado de un dato confiable (secreto de la instancia de WhatsApp, payload del job). |
 | Anónimo | Solo funciones públicas de páginas de propiedades y del feed (P1, con token). |
@@ -29,7 +29,7 @@
 ### Tenancy
 - La inmobiliaria activa se guarda en una cookie, pero **se valida en cada pedido** contra `memberships` o contra la sesión de soporte abierta. Nunca se confía en un `organization_id` enviado por el cliente.
 - RLS forzada en todas las tablas. Funciones auxiliares `SECURITY DEFINER` en el esquema `app` con `search_path` fijo:
-  - `app.is_member(org)`: membresía activa, o sesión de soporte abierta del superadministrador principal para `org`.
+  - `app.is_member(org)`: membresía activa, o sesión de soporte abierta del superadministrador principal o de un administrador completo para `org`.
   - `app.is_owner(org)`: rol dueño, o sesión de soporte abierta.
   - `app.can_read(org)`: `is_member` y estado efectivo distinto de `blocked` (la sesión de soporte ignora el estado).
   - `app.can_write(org)`: `is_member` y estado efectivo `trial` o `active` (la sesión de soporte ignora el estado).
@@ -97,7 +97,7 @@ Además:
 |---|---|
 | Acceso entre inmobiliarias por error en la app | RLS forzada + claves foráneas compuestas + tests pgTAP que intentan leer, crear y modificar datos de otra inmobiliaria y de otra sesión de soporte. |
 | Uso indebido de la clave secreta en el worker o webhooks | Filtrado explícito por `organization_id` en cada consulta, derivado de datos confiables; tests de integración del worker; la clave nunca llega al navegador. |
-| Compromiso de la cuenta del superadministrador principal (acceso total) | MFA recomendado **[A CONFIRMAR]**; contraseña fuerte; único usuario con ese privilegio; sesiones de soporte registradas técnicamente; alerta al iniciar sesión desde un dispositivo nuevo **[A CONFIRMAR]**. |
+| Compromiso de la cuenta del superadministrador principal o de un administrador completo (acceso total) | MFA recomendado **[A CONFIRMAR]**; contraseña fuerte; pocos usuarios con ese privilegio, designados por el principal y auditados; sesiones de soporte registradas técnicamente; alerta al iniciar sesión desde un dispositivo nuevo **[A CONFIRMAR]**. |
 | Webhooks falsificados hacia la app | Secreto por instancia en la URL, comparación en tiempo constante, idempotencia por id de evento, Evolution no expuesto públicamente salvo por proxy con TLS. |
 | Registro masivo / abuso de la prueba gratis | Confirmación de email, rate limiting por IP y por email, límite de inmobiliarias por usuario. |
 | Envío de spam desde la plataforma (daño a números y reclamos) | Límites globales por número, consentimiento obligatorio en la base, baja respetada, plan Inicial sin automatizaciones, pausa automática ante errores. |

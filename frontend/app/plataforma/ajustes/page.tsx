@@ -16,7 +16,7 @@ export default async function PlatformSettingsPage() {
     supabase.from('platform_settings').select('payment_instructions, wa_auto_daily_limit, wa_auto_hourly_limit, wa_auto_min_interval_seconds').eq('id', true).maybeSingle(),
     supabase.rpc('platform_whatsapp_api_requests'),
   ]);
-  const disabled = !role.isPrincipal;
+  const disabled = !role.canManage;
 
   return (
     <div className="grid grid-cols-1 gap-6">
