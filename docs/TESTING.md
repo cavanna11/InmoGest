@@ -52,7 +52,7 @@ pgTAP nuevo: `16_whatsapp.sql`, 69 aserciones (conexión, pautas, límite del pl
 
 ### Resultados de la bandeja de equipo, etapa 1 (04/12/2026)
 
-typecheck y lint OK · unit 340/340 · build OK · pgTAP: `19_inbox.sql` (29 aserciones: estado, espera de respuesta, vistas, contadores, búsqueda, reapertura, aislamiento, solo lectura), `01` y `16` OK, corridos en un PostgreSQL 17 local descartable con un doble mínimo de Supabase y de pgTAP, no contra Supabase real. **No verificado:** pantallas en el navegador, migración sobre Supabase, tipos regenerados (`database.types.ts` se editó a mano) e integración/E2E.
+typecheck y lint OK · unit 340/340 · build OK · pgTAP: `19_inbox.sql` (29 aserciones: estado, espera de respuesta, vistas, contadores, búsqueda, reapertura, aislamiento, solo lectura), `01` y `16` OK, corridos en un PostgreSQL 17 local descartable con un doble mínimo de Supabase y de pgTAP, no contra Supabase real. Migración aplicada a producción el 04/12/2026 con aprobación del dueño, con respaldo previo, y comprobada en una transacción de solo lectura (contadores, lista y búsqueda). **No verificado:** pantallas en el navegador, tipos regenerados (`database.types.ts` se editó a mano) e integración/E2E.
 
 ### Resultados del súper panel (03/11/2026)
 
