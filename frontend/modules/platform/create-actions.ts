@@ -40,7 +40,7 @@ const newOrganizationSchema = z.object({
 });
 
 export async function createOrganizationAction(_prev: FormState, formData: FormData): Promise<FormState> {
-  if (!(await getPlatformRole()).isPrincipal) return fail(NOT_ALLOWED);
+  if (!(await getPlatformRole()).canManage) return fail(NOT_ALLOWED);
   const parsed = newOrganizationSchema.safeParse(formValues(formData));
   if (!parsed.success) return fail('Revisá los datos marcados.', zodFieldErrors(parsed.error));
   const input = parsed.data;
@@ -76,7 +76,7 @@ export async function createOrganizationAction(_prev: FormState, formData: FormD
 
 /** Enlace nuevo para el dueño: primer ingreso o contraseña olvidada. */
 export async function ownerAccessLinkAction(_prev: FormState, formData: FormData): Promise<FormState> {
-  if (!(await getPlatformRole()).isPrincipal) return fail(NOT_ALLOWED);
+  if (!(await getPlatformRole()).canManage) return fail(NOT_ALLOWED);
   const id = uuid.safeParse(formData.get('organizationId'));
   if (!id.success) return fail('Inmobiliaria no válida.');
   const supabase = await createClient();
@@ -90,7 +90,7 @@ export async function ownerAccessLinkAction(_prev: FormState, formData: FormData
 
 export async function setDeletedAction(formData: FormData): Promise<void> {
   const id = uuid.safeParse(formData.get('organizationId'));
-  if (!(await getPlatformRole()).isPrincipal || !id.success) return;
+  if (!(await getPlatformRole()).canManage || !id.success) return;
   const supabase = await createClient();
   await supabase.rpc('platform_set_deleted', { p_organization_id: id.data, p_deleted: formData.get('deleted') === '1' });
   revalidatePath('/plataforma', 'layout');
@@ -98,7 +98,7 @@ export async function setDeletedAction(formData: FormData): Promise<void> {
 
 /** Eliminación definitiva: base primero y después los archivos. Si fallan los archivos, se avisa. */
 export async function deleteForeverAction(_prev: FormState, formData: FormData): Promise<FormState> {
-  if (!(await getPlatformRole()).isPrincipal) return fail(NOT_ALLOWED);
+  if (!(await getPlatformRole()).canManage) return fail(NOT_ALLOWED);
   const id = uuid.safeParse(formData.get('organizationId'));
   if (!id.success) return fail('Inmobiliaria no válida.');
   const supabase = await createClient();
@@ -120,9 +120,12 @@ export async function deleteForeverAction(_prev: FormState, formData: FormData):
   redirect(results.some((result) => result.error) ? '/plataforma/inmobiliarias?eliminada=archivos' : '/plataforma/inmobiliarias?eliminada=1');
 }
 
-/** Suma a alguien al equipo de plataforma (sin acceso a escribir: solo el principal escribe). */
+/**
+ * Suma a alguien al equipo de plataforma con su nivel: solo ver, o administrador completo (hace lo
+ * mismo que el principal: cambios, «Ingresar como» y equipo; ADR 0013).
+ */
 export async function addTeamMemberAction(_prev: FormState, formData: FormData): Promise<FormState> {
-  if (!(await getPlatformRole()).isPrincipal) return fail(NOT_ALLOWED);
+  if (!(await getPlatformRole()).canManage) return fail(NOT_ALLOWED);
   const email = emailSchema.safeParse(formData.get('email'));
   if (!email.success) return fail('Revisá el email.', { email: 'Ingresá un email válido.' });
   const supabase = await createClient();
@@ -135,15 +138,32 @@ export async function addTeamMemberAction(_prev: FormState, formData: FormData):
     userId = created.userId;
     link = created.link;
   }
-  const { error } = await supabase.rpc('platform_add_admin', { p_user_id: userId });
+  const canManage = formData.get('level') === 'full';
+  const { error } = await supabase.rpc('platform_add_admin', { p_user_id: userId, p_can_manage: canManage });
   if (error) return fail(translateDbError(error).error.message);
   revalidatePath('/plataforma/equipo');
-  return done(link ? `Sumamos a ${email.data}. Mandale este enlace para que elija su contraseña.` : `Sumamos a ${email.data}, que ya tenía cuenta.`, link ? { link } : undefined);
+  const level = canManage ? 'como administrador completo' : 'con acceso de solo ver';
+  return done(
+    link ? `Sumamos a ${email.data} ${level}. Mandale este enlace para que elija su contraseña.` : `Sumamos a ${email.data} ${level}; ya tenía cuenta.`,
+    link ? { link } : undefined,
+  );
+}
+
+/** Cambia el nivel de alguien del equipo (no el del principal: la base lo impide). */
+export async function setTeamMemberLevelAction(userId: string, canManage: boolean): Promise<FormState> {
+  const id = uuid.safeParse(userId);
+  if (!(await getPlatformRole()).canManage) return fail(NOT_ALLOWED);
+  if (!id.success) return fail('No encontramos a esa persona.');
+  const supabase = await createClient();
+  const { error } = await supabase.rpc('platform_set_admin_level', { p_user_id: id.data, p_can_manage: canManage });
+  if (error) return fail(translateDbError(error).error.message);
+  revalidatePath('/plataforma/equipo');
+  return done(canManage ? 'Ahora es administrador completo.' : 'Ahora solo puede ver.');
 }
 
 export async function removeTeamMemberAction(formData: FormData): Promise<void> {
   const id = uuid.safeParse(formData.get('userId'));
-  if (!(await getPlatformRole()).isPrincipal || !id.success) return;
+  if (!(await getPlatformRole()).canManage || !id.success) return;
   const supabase = await createClient();
   await supabase.rpc('platform_remove_admin', { p_user_id: id.data });
   revalidatePath('/plataforma/equipo');

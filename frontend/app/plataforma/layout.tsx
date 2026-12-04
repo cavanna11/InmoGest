@@ -4,6 +4,7 @@ import { Suspense } from 'react';
 import { BrandMark } from '@/components/brand-mark.tsx';
 import { ThemeToggle } from '@/components/theme.tsx';
 import { Button } from '@/components/ui/button.tsx';
+import { Toaster } from '@/components/ui/sonner.tsx';
 import { Badge } from '@/components/ui/surfaces.tsx';
 import { signOutAction } from '@/modules/auth/actions.ts';
 import { PlatformTabs } from '@/modules/platform/nav.tsx';
@@ -41,6 +42,7 @@ export default function PlatformLayout({ children }: LayoutProps<'/plataforma'>)
       <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6">
         <Suspense fallback={<p className="text-muted-foreground">Cargando…</p>}>{children}</Suspense>
       </main>
+      <Toaster position="bottom-center" />
     </div>
   );
 }
