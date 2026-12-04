@@ -227,7 +227,7 @@ async function Today() {
             <EmptyBlock title="Sin tareas para hoy" description="Las tareas que venzan hoy, o que ya vencieron, aparecen acá.">
               {organization.canWrite ? (
                 <Button asChild size="sm" variant="outline">
-                  <Link href="/panel/agenda">Crear una tarea</Link>
+                  <Link href="/panel/agenda?tarea=1">Crear una tarea</Link>
                 </Button>
               ) : null}
             </EmptyBlock>

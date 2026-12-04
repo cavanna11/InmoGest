@@ -80,6 +80,10 @@ Al agregar con el CLI (`npx shadcn@latest add <componente> -c frontend`):
   - **Ficha:** acciones arriba, teléfonos que se tocan para llamar y emails para escribir. Quitar un teléfono o un email se puede deshacer. En el celular, barra fija con Llamar y Agendar visita.
   - **Formularios:** validación en el campo (`hooks/use-field-validation.ts`, compartido con Propiedades). Los datos son del cliente, así que no se autocompletan con los propios.
 - **Oportunidades** (`modules/searches/pipeline-board.tsx`): tablero por etapas. Cada tarjeta se mueve con "Mover a…" o con las flechas a la etapa vecina, al instante (`useOptimistic`), sin recargar y con "Deshacer". En el celular las columnas se deslizan de costado, una por pantalla. Arrastrar no está (necesitaría `@dnd-kit`).
+- **Agenda:**
+  - **Visitas:** de los próximos 7 días, agrupadas por día con "Hoy" y "Mañana" marcados. Cada una tiene botón para llamar y se cierra con Realizada, No asistió o Cancelar, todas con "Deshacer". También se puede reprogramar.
+  - **Tareas pendientes:** las vencidas resaltadas, con Hecha o Cancelar y "Deshacer".
+  - **Altas:** "Agendar visita" y "Nueva tarea" se abren en un `Sheet` (al costado en la compu, desde abajo en el celular), con buscador de cliente y propiedad (`components/ui/search-select.tsx`, shadcn Combobox). Con `?agendar=1` o `?tarea=1` se abren solos.
 - **Código de propiedad:** `PropertyCode` (`components/ui/property-code.tsx`) lo muestra con forma de llavero. Es el elemento propio del panel para reconocer una propiedad.
 - **Carga:** `PageSkeleton` (`components/ui/page-skeleton.tsx`) con la forma del contenido, en lugar de un "Cargando…" suelto.
 

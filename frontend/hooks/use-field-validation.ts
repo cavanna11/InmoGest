@@ -62,9 +62,17 @@ export function useFieldValidation(
       event.preventDefault();
       setTouched(new Set(names));
       const field = Object.entries(aliases).find(([, alias]) => alias === names[0])?.[0] ?? names[0];
-      // Después del clic (que deja el foco en el botón), al primer campo con error.
+      // Después del clic (que deja el foco en el botón), al primer campo con error. Con una pausa corta:
+      // dentro de un panel o ventana, el manejo de foco del panel corre después del clic.
       const first = formRef.current?.querySelector<HTMLElement>(`#${field}, [name="${field}"]`);
-      requestAnimationFrame(() => first?.focus());
+      setTimeout(() => first?.focus(), 50);
+    },
+    /** Para controles sin evento de salida propio (selectores con campo oculto): valida después de elegir. */
+    revalidate(name: string) {
+      setTouched((current) => new Set(current).add(aliases[name] ?? name));
+      setDirty(true);
+      // El campo oculto se actualiza en el próximo render.
+      setTimeout(validate, 0);
     },
     error(name: string): string | undefined {
       return (touched.has(name) ? errors[name] : undefined) ?? serverErrors?.[name];

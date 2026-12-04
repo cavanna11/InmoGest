@@ -1,12 +1,24 @@
 'use client';
 
-import { useActionState } from 'react';
+import { CalendarClock, CalendarPlus, Check, ListPlus, UserX, X } from 'lucide-react';
+import { useActionState, useEffect, useState, useTransition, type ReactNode } from 'react';
+import { toast } from 'sonner';
 import { FormMessage, SubmitButton } from '@/components/form-feedback.tsx';
-import { Field, Input, Select } from '@/components/ui/form-controls.tsx';
-import { idle } from '@/lib/action.ts';
-import { createAppointmentAction, createTaskAction } from './actions.ts';
+import { Button } from '@/components/ui/button.tsx';
+import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field.tsx';
+import { Input } from '@/components/ui/input.tsx';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover.tsx';
+import { SearchSelect } from '@/components/ui/search-select.tsx';
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select.tsx';
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet.tsx';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group.tsx';
+import { useFieldValidation } from '@/hooks/use-field-validation.ts';
+import { useIsMobile } from '@/hooks/use-mobile.ts';
+import { formValues, idle } from '@/lib/action.ts';
+import { createAppointmentAction, createTaskAction, rescheduleAppointmentAction, setAppointmentStatusAction, setTaskStatusAction } from './actions.ts';
+import { appointmentSchema, taskSchema } from './schemas.ts';
 
-type Options = {
+export type AgendaOptions = {
   contacts: Array<{ id: string; full_name: string }>;
   properties: Array<{ id: string; code: string | null; title: string }>;
   members: Array<{ userId: string; name: string }>;
@@ -18,129 +30,333 @@ type Options = {
   defaultPropertyId?: string | undefined;
 };
 
-function assignable({ members, currentUserId, canAssignOthers }: Options) {
+function assignable({ members, currentUserId, canAssignOthers }: AgendaOptions) {
   return canAssignOthers ? members : members.filter((member) => member.userId === currentUserId);
 }
 
-export function AppointmentForm(options: Options) {
-  const [state, action] = useActionState(createAppointmentAction, idle);
-  const e = state.fieldErrors ?? {};
+function data(fields: Record<string, string>) {
+  const form = new FormData();
+  for (const [key, value] of Object.entries(fields)) form.set(key, value);
+  return form;
+}
+
+function FormField({ id, label, error, hint, children }: { id: string; label: string; error?: string | undefined; hint?: string; children: ReactNode }) {
   return (
-    <form action={action} className="grid gap-4" noValidate key={state.status === 'success' ? state.message : 'visit'}>
-      <FormMessage state={state} />
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Field id="visit-contact" label="Cliente" error={e.contactId}>
-          <Select id="visit-contact" name="contactId" defaultValue={options.contacts.some((contact) => contact.id === options.defaultContactId) ? options.defaultContactId : ''}>
-            <option value="" disabled>
-              Elegí un contacto
-            </option>
-            {options.contacts.map((contact) => (
-              <option key={contact.id} value={contact.id}>
-                {contact.full_name}
-              </option>
-            ))}
-          </Select>
-        </Field>
-        <Field id="visit-property" label="Propiedad" error={e.propertyId}>
-          <Select id="visit-property" name="propertyId" defaultValue={options.properties.some((property) => property.id === options.defaultPropertyId) ? options.defaultPropertyId : ''}>
-            <option value="" disabled>
-              Elegí una propiedad
-            </option>
-            {options.properties.map((property) => (
-              <option key={property.id} value={property.id}>
-                {property.code} · {property.title}
-              </option>
-            ))}
-          </Select>
-        </Field>
-      </div>
-      <div className="grid gap-4 sm:grid-cols-3">
-        <Field id="visit-date" label="Fecha" error={e.date}>
-          <Input id="visit-date" name="date" type="date" defaultValue={options.today} />
-        </Field>
-        <Field id="visit-time" label="Hora" error={e.time}>
-          <Input id="visit-time" name="time" type="time" defaultValue="10:00" />
-        </Field>
-        <Field id="visit-agent" label="Agente">
-          <Select id="visit-agent" name="assignedUserId" defaultValue={options.currentUserId}>
-            <option value="">Sin asignar</option>
+    <Field data-invalid={error ? true : undefined}>
+      <FieldLabel htmlFor={id}>{label}</FieldLabel>
+      {children}
+      {error ? <FieldError id={`${id}-error`}>{error}</FieldError> : hint ? <FieldDescription id={`${id}-hint`}>{hint}</FieldDescription> : null}
+    </Field>
+  );
+}
+
+/** Agente a cargo: "Sin asignar" viaja como "" en un campo oculto (el selector no admite vacío). */
+function AgentField({ id, options }: { id: string; options: AgendaOptions }) {
+  // Quien no es miembro (por ejemplo, soporte de SEISE) arranca en "Sin asignar".
+  const [value, setValue] = useState(assignable(options).some((member) => member.userId === options.currentUserId) ? options.currentUserId : 'none');
+  return (
+    <FormField id={id} label="A cargo de">
+      <input type="hidden" name="assignedUserId" value={value === 'none' ? '' : value} />
+      <Select value={value} onValueChange={setValue}>
+        <SelectTrigger id={id} className="w-full">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectGroup>
+            <SelectItem value="none">Sin asignar</SelectItem>
             {assignable(options).map((member) => (
-              <option key={member.userId} value={member.userId}>
+              <SelectItem key={member.userId} value={member.userId}>
                 {member.name}
-              </option>
+              </SelectItem>
             ))}
-          </Select>
-        </Field>
-      </div>
-      <Field id="visit-notes" label="Notas (opcional)">
-        <Input id="visit-notes" name="notes" maxLength={2000} />
-      </Field>
-      <SubmitButton size="sm" className="justify-self-start">
-        Agendar visita
-      </SubmitButton>
+          </SelectGroup>
+        </SelectContent>
+      </Select>
+    </FormField>
+  );
+}
+
+const parseAppointment = (form: FormData) => appointmentSchema.safeParse(formValues(form));
+const parseTask = (form: FormData) => taskSchema.safeParse(formValues(form));
+
+function AppointmentForm({ options, onDone }: { options: AgendaOptions; onDone: () => void }) {
+  const [state, action] = useActionState(createAppointmentAction, idle);
+  const { formRef, onChange, onBlur, onSubmitCapture, revalidate, error: e } = useFieldValidation(parseAppointment, state.fieldErrors);
+  useEffect(() => {
+    if (state.status === 'success') {
+      toast.success(state.message ?? 'Visita agendada.');
+      onDone();
+    }
+    // Solo al cambiar el resultado del envío (onDone cambia en cada render del padre).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state]);
+
+  if (options.contacts.length === 0 || options.properties.length === 0) {
+    return <p className="text-sm text-muted-foreground">Para agendar una visita hace falta tener al menos un contacto y una propiedad cargados.</p>;
+  }
+  return (
+    <form ref={formRef} action={action} onChange={onChange} onBlur={onBlur} onSubmitCapture={onSubmitCapture} noValidate className="grid gap-5">
+      {state.status === 'error' && !state.fieldErrors ? <FormMessage state={state} /> : null}
+      <FieldGroup>
+        <FormField id="contactId" label="Cliente" error={e('contactId')}>
+          <SearchSelect
+            id="contactId"
+            name="contactId"
+            options={options.contacts.map((contact) => ({ value: contact.id, label: contact.full_name }))}
+            defaultValue={options.defaultContactId}
+            placeholder="Elegí un contacto"
+            searchPlaceholder="Buscá por nombre…"
+            emptyText="No hay contactos con ese nombre."
+            invalid={Boolean(e('contactId'))}
+            describedBy={e('contactId') ? 'contactId-error' : undefined}
+            onValueChange={() => revalidate('contactId')}
+          />
+        </FormField>
+        <FormField id="propertyId" label="Propiedad" error={e('propertyId')}>
+          <SearchSelect
+            id="propertyId"
+            name="propertyId"
+            options={options.properties.map((property) => ({ value: property.id, label: `${property.code ? `${property.code} · ` : ''}${property.title}` }))}
+            defaultValue={options.defaultPropertyId}
+            placeholder="Elegí una propiedad"
+            searchPlaceholder="Buscá por título o código…"
+            emptyText="No hay propiedades con eso."
+            invalid={Boolean(e('propertyId'))}
+            describedBy={e('propertyId') ? 'propertyId-error' : undefined}
+            onValueChange={() => revalidate('propertyId')}
+          />
+        </FormField>
+        <div className="grid grid-cols-2 gap-3">
+          <FormField id="date" label="Día" error={e('date')}>
+            <Input id="date" name="date" type="date" defaultValue={options.today} aria-invalid={e('date') ? true : undefined} />
+          </FormField>
+          <FormField id="time" label="Hora" error={e('time')}>
+            <Input id="time" name="time" type="time" defaultValue="10:00" step={900} aria-invalid={e('time') ? true : undefined} />
+          </FormField>
+        </div>
+        <AgentField id="visit-agent" options={options} />
+        <FormField id="notes" label="Notas (opcional)" error={e('notes')} hint="Por ejemplo: llevar las llaves, encontrarse en la puerta.">
+          <Input id="notes" name="notes" maxLength={2000} autoComplete="off" aria-describedby="notes-hint" />
+        </FormField>
+      </FieldGroup>
+      <SubmitButton pendingLabel="Agendando…">Agendar visita</SubmitButton>
     </form>
   );
 }
 
-export function TaskForm(options: Options) {
+const PRIORITIES = { low: 'Baja', normal: 'Normal', high: 'Alta' };
+
+function TaskForm({ options, onDone }: { options: AgendaOptions; onDone: () => void }) {
   const [state, action] = useActionState(createTaskAction, idle);
-  const e = state.fieldErrors ?? {};
+  const [priority, setPriority] = useState('normal');
+  const { formRef, onChange, onBlur, onSubmitCapture, revalidate, error: e } = useFieldValidation(parseTask, state.fieldErrors);
+  useEffect(() => {
+    if (state.status === 'success') {
+      toast.success(state.message ?? 'Tarea creada.');
+      onDone();
+    }
+    // Solo al cambiar el resultado del envío (onDone cambia en cada render del padre).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state]);
   return (
-    <form action={action} className="grid gap-4" noValidate key={state.status === 'success' ? state.message : 'task'}>
-      <FormMessage state={state} />
-      <Field id="task-title" label="Qué hay que hacer" error={e.title}>
-        <Input id="task-title" name="title" maxLength={200} placeholder="Ej.: Llamar a Jorge por las fotos" />
-      </Field>
-      <div className="grid gap-4 sm:grid-cols-4">
-        <Field id="task-date" label="Vence" error={e.date}>
-          <Input id="task-date" name="date" type="date" defaultValue={options.today} />
-        </Field>
-        <Field id="task-time" label="Hora" error={e.time}>
-          <Input id="task-time" name="time" type="time" defaultValue="18:00" />
-        </Field>
-        <Field id="task-priority" label="Prioridad">
-          <Select id="task-priority" name="priority" defaultValue="normal">
-            <option value="low">Baja</option>
-            <option value="normal">Normal</option>
-            <option value="high">Alta</option>
-          </Select>
-        </Field>
-        <Field id="task-agent" label="Agente">
-          <Select id="task-agent" name="assignedUserId" defaultValue={options.currentUserId}>
-            <option value="">Sin asignar</option>
-            {assignable(options).map((member) => (
-              <option key={member.userId} value={member.userId}>
-                {member.name}
-              </option>
+    <form ref={formRef} action={action} onChange={onChange} onBlur={onBlur} onSubmitCapture={onSubmitCapture} noValidate className="grid gap-5">
+      {state.status === 'error' && !state.fieldErrors ? <FormMessage state={state} /> : null}
+      <input type="hidden" name="priority" value={priority} />
+      <FieldGroup>
+        <FormField id="title" label="Qué hay que hacer" error={e('title')}>
+          <Input id="title" name="title" maxLength={200} placeholder="Llamar a Jorge por las fotos" autoComplete="off" aria-invalid={e('title') ? true : undefined} aria-describedby={e('title') ? 'title-error' : undefined} />
+        </FormField>
+        <div className="grid grid-cols-2 gap-3">
+          <FormField id="date" label="Vence el día" error={e('date')}>
+            <Input id="date" name="date" type="date" defaultValue={options.today} />
+          </FormField>
+          <FormField id="time" label="Hora" error={e('time')}>
+            <Input id="time" name="time" type="time" defaultValue="18:00" step={900} />
+          </FormField>
+        </div>
+        <Field>
+          <FieldLabel id="priority-label">Prioridad</FieldLabel>
+          <ToggleGroup type="single" variant="outline" value={priority} onValueChange={(value) => value && setPriority(value)} aria-labelledby="priority-label" className="w-full">
+            {Object.entries(PRIORITIES).map(([value, label]) => (
+              <ToggleGroupItem key={value} value={value} className="h-10 flex-1">
+                {label}
+              </ToggleGroupItem>
             ))}
-          </Select>
+          </ToggleGroup>
         </Field>
-      </div>
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Field id="task-contact" label="Contacto (opcional)">
-          <Select id="task-contact" name="contactId" defaultValue="">
-            <option value="">Ninguno</option>
-            {options.contacts.map((contact) => (
-              <option key={contact.id} value={contact.id}>
-                {contact.full_name}
-              </option>
-            ))}
-          </Select>
-        </Field>
-        <Field id="task-property" label="Propiedad (opcional)">
-          <Select id="task-property" name="propertyId" defaultValue="">
-            <option value="">Ninguna</option>
-            {options.properties.map((property) => (
-              <option key={property.id} value={property.id}>
-                {property.code} · {property.title}
-              </option>
-            ))}
-          </Select>
-        </Field>
-      </div>
-      <SubmitButton size="sm" className="justify-self-start">
-        Crear tarea
-      </SubmitButton>
+        <AgentField id="task-agent" options={options} />
+        <FormField id="contactId" label="Contacto (opcional)">
+          <SearchSelect
+            id="contactId"
+            name="contactId"
+            options={options.contacts.map((contact) => ({ value: contact.id, label: contact.full_name }))}
+            defaultValue={options.defaultContactId}
+            placeholder="Ninguno"
+            searchPlaceholder="Buscá por nombre…"
+            emptyText="No hay contactos con ese nombre."
+            onValueChange={() => revalidate('contactId')}
+          />
+        </FormField>
+        <FormField id="propertyId" label="Propiedad (opcional)">
+          <SearchSelect
+            id="propertyId"
+            name="propertyId"
+            options={options.properties.map((property) => ({ value: property.id, label: `${property.code ? `${property.code} · ` : ''}${property.title}` }))}
+            defaultValue={options.defaultPropertyId}
+            placeholder="Ninguna"
+            searchPlaceholder="Buscá por título o código…"
+            emptyText="No hay propiedades con eso."
+            onValueChange={() => revalidate('propertyId')}
+          />
+        </FormField>
+      </FieldGroup>
+      <SubmitButton pendingLabel="Creando…">Crear tarea</SubmitButton>
     </form>
   );
 }
+
+/**
+ * "Agendar visita" y "Nueva tarea": se abren en un panel (al costado en la compu, desde abajo en el
+ * celular) sin salir de la agenda. Con ?agendar=1 se abre la visita y con ?tarea=1, la tarea.
+ */
+export function AgendaCreate({ options, openVisit, openTask }: { options: AgendaOptions; openVisit: boolean; openTask: boolean }) {
+  const isMobile = useIsMobile();
+  const [visit, setVisit] = useState(openVisit);
+  const [task, setTask] = useState(openTask);
+  const side = isMobile ? 'bottom' : 'right';
+  // Al costado: ancho de formulario. Desde abajo (celular): todo el ancho, con alto máximo.
+  const panel = isMobile ? 'max-h-[90dvh] overflow-y-auto' : 'overflow-y-auto sm:max-w-md';
+  return (
+    <div className="flex flex-wrap gap-2">
+      <Sheet open={visit} onOpenChange={setVisit}>
+        <SheetTrigger asChild>
+          <Button>
+            <CalendarPlus aria-hidden="true" />
+            Agendar visita
+          </Button>
+        </SheetTrigger>
+        <SheetContent side={side} className={panel}>
+          <SheetHeader>
+            <SheetTitle>Agendar una visita</SheetTitle>
+            <SheetDescription>Te avisamos cuando falten menos de 24 horas.</SheetDescription>
+          </SheetHeader>
+          <div className="px-4 pb-6">
+            <AppointmentForm options={options} onDone={() => setVisit(false)} />
+          </div>
+        </SheetContent>
+      </Sheet>
+      <Sheet open={task} onOpenChange={setTask}>
+        <SheetTrigger asChild>
+          <Button variant="outline">
+            <ListPlus aria-hidden="true" />
+            Nueva tarea
+          </Button>
+        </SheetTrigger>
+        <SheetContent side={side} className={panel}>
+          <SheetHeader>
+            <SheetTitle>Nueva tarea</SheetTitle>
+            <SheetDescription>Si vence sin hacerse, te avisamos.</SheetDescription>
+          </SheetHeader>
+          <div className="px-4 pb-6">
+            <TaskForm options={options} onDone={() => setTask(false)} />
+          </div>
+        </SheetContent>
+      </Sheet>
+    </div>
+  );
+}
+
+const VISIT_DONE = { done: 'Realizada', no_show: 'No asistió', cancelled: 'Cancelada' } as const;
+
+/** Cerrar una visita (realizada, no asistió, cancelada) con "Deshacer", o reprogramarla. */
+export function VisitActions({ id, name, date, time }: { id: string; name: string; date: string; time: string }) {
+  const [pending, startTransition] = useTransition();
+  const [open, setOpen] = useState(false);
+
+  function setStatus(status: keyof typeof VISIT_DONE | 'scheduled', undo = false) {
+    startTransition(async () => {
+      await setAppointmentStatusAction(data({ id, status }));
+      if (undo) toast.success('Listo, la visita volvió a quedar agendada.');
+      else if (status !== 'scheduled')
+        toast.success(`Visita de ${name}: ${VISIT_DONE[status].toLowerCase()}.`, { action: { label: 'Deshacer', onClick: () => setStatus('scheduled', true) } });
+    });
+  }
+
+  return (
+    <div className="flex flex-wrap items-center gap-1">
+      <Button type="button" variant="outline" size="sm" className="h-9" disabled={pending} onClick={() => setStatus('done')}>
+        <Check aria-hidden="true" />
+        Realizada
+      </Button>
+      <Button type="button" variant="ghost" size="sm" className="h-9" disabled={pending} onClick={() => setStatus('no_show')}>
+        <UserX aria-hidden="true" />
+        No asistió
+      </Button>
+      <Popover open={open} onOpenChange={setOpen}>
+        <PopoverTrigger asChild>
+          <Button type="button" variant="ghost" size="sm" className="h-9" disabled={pending}>
+            <CalendarClock aria-hidden="true" />
+            Reprogramar
+          </Button>
+        </PopoverTrigger>
+        <PopoverContent align="start" className="w-72">
+          <form
+            className="grid gap-3"
+            action={(form) => {
+              startTransition(async () => {
+                await rescheduleAppointmentAction(form);
+                setOpen(false);
+                toast.success(`Visita de ${name} reprogramada.`);
+              });
+            }}
+          >
+            <input type="hidden" name="id" value={id} />
+            <p className="text-sm font-medium">Nuevo día y hora</p>
+            <div className="grid grid-cols-2 gap-2">
+              <label className="grid gap-1 text-xs text-muted-foreground">
+                Día
+                <Input name="date" type="date" defaultValue={date} required />
+              </label>
+              <label className="grid gap-1 text-xs text-muted-foreground">
+                Hora
+                <Input name="time" type="time" defaultValue={time} step={900} required />
+              </label>
+            </div>
+            <Button type="submit" size="sm" disabled={pending}>
+              Guardar
+            </Button>
+          </form>
+        </PopoverContent>
+      </Popover>
+      <Button type="button" variant="ghost" size="sm" className="h-9 text-muted-foreground" disabled={pending} onClick={() => setStatus('cancelled')}>
+        <X aria-hidden="true" />
+        Cancelar
+      </Button>
+    </div>
+  );
+}
+
+/** Marcar una tarea como hecha o cancelarla, con "Deshacer". */
+export function TaskActions({ id, title }: { id: string; title: string }) {
+  const [pending, startTransition] = useTransition();
+  function setStatus(status: 'done' | 'cancelled' | 'pending', undo = false) {
+    startTransition(async () => {
+      await setTaskStatusAction(data({ id, status }));
+      if (undo) toast.success('Listo, la tarea volvió a pendientes.');
+      else if (status !== 'pending')
+        toast.success(`“${title}”: ${status === 'done' ? 'hecha' : 'cancelada'}.`, { action: { label: 'Deshacer', onClick: () => setStatus('pending', true) } });
+    });
+  }
+  return (
+    <div className="flex gap-1">
+      <Button type="button" variant="outline" size="sm" className="h-9" disabled={pending} onClick={() => setStatus('done')} aria-label={`Marcar “${title}” como hecha`}>
+        <Check aria-hidden="true" />
+        Hecha
+      </Button>
+      <Button type="button" variant="ghost" size="sm" className="h-9 text-muted-foreground" disabled={pending} onClick={() => setStatus('cancelled')} aria-label={`Cancelar “${title}”`}>
+        Cancelar
+      </Button>
+    </div>
+  );
+}
+

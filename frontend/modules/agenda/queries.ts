@@ -7,7 +7,7 @@ export async function getAppointments(organizationId: string, fromIso: string, t
   const supabase = await createClient();
   let query = supabase
     .from('appointments')
-    .select('id, starts_at, status, notes, assigned_user_id, contacts(id, full_name), properties(id, code, title)')
+    .select('id, starts_at, status, notes, assigned_user_id, contacts(id, full_name, contact_phones(phone_e164)), properties(id, code, title)')
     .eq('organization_id', organizationId)
     .gte('starts_at', fromIso)
     .lt('starts_at', toIso);
