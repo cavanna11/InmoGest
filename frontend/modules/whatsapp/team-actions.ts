@@ -135,6 +135,30 @@ export async function cancelScheduledAction(id: string): Promise<FormState> {
   return done('Mensaje programado cancelado.');
 }
 
+export async function saveReplyAction(input: { id: string | null; title: string; body: string }): Promise<FormState> {
+  const parsed = z.object({ id: uuid.nullable(), title: z.string().trim().min(1).max(40), body: z.string().trim().min(1).max(2000) }).safeParse(input);
+  if (!parsed.success) return fail('Completá un nombre (hasta 40 caracteres) y el mensaje (hasta 2000).');
+  const { organizationId, supabase } = await context();
+  const { id, title, body } = parsed.data;
+  const { data, error } = id
+    ? await supabase.from('saved_replies').update({ title, body }).eq('organization_id', organizationId).eq('id', id).select('id')
+    : await supabase.from('saved_replies').insert({ organization_id: organizationId, title, body }).select('id');
+  if (error) return fail(dbMessage(error, 'Ya hay una respuesta con ese nombre.'));
+  if (!data?.length) return fail(NOT_ALLOWED);
+  refresh();
+  return done('Respuesta guardada.');
+}
+
+export async function deleteReplyAction(id: string): Promise<FormState> {
+  if (!uuid.safeParse(id).success) return fail('No se encontró la respuesta.');
+  const { organizationId, supabase } = await context();
+  const { data, error } = await supabase.from('saved_replies').delete().eq('organization_id', organizationId).eq('id', id).select('id');
+  if (error) return fail(dbMessage(error));
+  if (!data?.length) return fail('Solo el dueño puede borrarla.');
+  refresh();
+  return done('Respuesta borrada.');
+}
+
 async function contactSearchIds(organizationId: string, contactId: string) {
   const supabase = await createClient();
   const { data } = await supabase.from('client_searches').select('id').eq('organization_id', organizationId).eq('contact_id', contactId);

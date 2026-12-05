@@ -1,5 +1,5 @@
 import { formatDate, formatDateTime, formatPhone } from '@inmogest/shared';
-import { CalendarPlus, Mail, NotebookPen, Phone } from 'lucide-react';
+import { CalendarPlus, Mail, Phone } from 'lucide-react';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { Button } from '@/components/ui/button.tsx';
@@ -10,7 +10,9 @@ import { budgetLabel } from '@/modules/searches/format.ts';
 import { OPERATION_LABELS, TYPE_LABELS } from '@/modules/properties/labels.ts';
 import { getSendableProperties, type InboxConversation } from './queries.ts';
 import { MatchRow } from './suggestions.tsx';
-import { getContactMatches } from './team-queries.ts';
+import { authorName } from './authors.ts';
+import { ContactNotes } from './extras.tsx';
+import { getContactMatches, getConversationTeam } from './team-queries.ts';
 import { SendPropertyPicker } from './thread.tsx';
 import { initials, type InboxBase } from './views.ts';
 
@@ -18,7 +20,7 @@ const SOURCES: Record<string, string> = { manual: 'Carga manual', whatsapp: 'Wha
 
 export function PanelSection({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="grid gap-2 border-b border-border p-4 last:border-b-0">
+    <section className="grid gap-2 rounded-lg border border-border bg-surface p-3">
       <h3 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">{title}</h3>
       {children}
     </section>
@@ -40,24 +42,28 @@ export async function ContactPanel({
   conversation,
   members,
   base,
+  userId,
 }: {
+  userId: string;
   organization: ActiveOrganization;
   conversation: InboxConversation;
   members: Array<{ userId: string; name: string }>;
   base: InboxBase;
 }) {
-  const [contact, { searches, suggestions }, properties] = await Promise.all([
+  const [contact, { searches, suggestions }, properties, team] = await Promise.all([
+
     getContact(organization.id, conversation.contact_id),
     getContactMatches(organization.id, conversation.contact_id),
     organization.canWrite ? getSendableProperties(organization.id) : Promise.resolve([]),
+    getConversationTeam(organization.id, conversation.id),
   ]);
   if (!contact) return <p className="p-4 text-sm text-muted-foreground">No encontramos el contacto.</p>;
   const nameOf = (id: string | null) => (id ? (members.find((member) => member.userId === id)?.name ?? 'Ex integrante') : null);
   const agent = nameOf(conversation.assigned_user_id);
 
   return (
-    <div className="text-sm">
-      <div className="grid justify-items-center gap-2 border-b border-border p-4 text-center">
+    <div className="grid gap-2 p-2 text-sm">
+      <div className="grid justify-items-center gap-2 rounded-lg border border-border bg-surface p-4 text-center">
         <span aria-hidden="true" className="grid size-20 place-items-center rounded-full bg-secondary text-2xl font-semibold text-secondary-foreground">
           {initials(contact.full_name)}
         </span>
@@ -71,6 +77,20 @@ export async function ContactPanel({
           {contact.do_not_contact ? <Badge variant="destructive">No contactar</Badge> : null}
         </span>
       </div>
+
+      <PanelSection title="Anotaciones">
+        <ContactNotes
+          conversationId={conversation.id}
+          canWrite={organization.canWrite}
+          notes={[...team.notes].reverse().map((note) => ({
+            id: note.id,
+            body: note.body,
+            author: authorName(members, note.author_id, userId),
+            date: formatDateTime(note.created_at),
+            canDelete: organization.canWrite && (organization.isOwner || note.author_id === userId),
+          }))}
+        />
+      </PanelSection>
 
       <PanelSection title="Qué busca">
         {searches.length === 0 ? (
@@ -117,7 +137,7 @@ export async function ContactPanel({
       ) : null}
 
       {organization.canWrite ? (
-        <div className="grid gap-2 border-b border-border p-4">
+        <div className="grid gap-2 rounded-lg border border-border bg-surface p-3">
           <Button asChild variant="outline" size="sm" className="w-full justify-start">
             <Link href={`/panel/agenda?agendar=1&contacto=${contact.id}`}>
               <CalendarPlus aria-hidden="true" />
@@ -125,12 +145,6 @@ export async function ContactPanel({
             </Link>
           </Button>
           <SendPropertyPicker contactId={contact.id} properties={properties} base={base} />
-          <Button asChild variant="outline" size="sm" className="w-full justify-start">
-            <Link href={`/panel/contactos/${contact.id}#historial`}>
-              <NotebookPen aria-hidden="true" />
-              Anotar en el historial
-            </Link>
-          </Button>
         </div>
       ) : null}
 
@@ -177,7 +191,7 @@ export async function ContactPanel({
       </PanelSection>
 
       {contact.notes ? (
-        <PanelSection title="Notas de la ficha">
+        <PanelSection title="Notas de la ficha del contacto">
           <p className="line-clamp-6 whitespace-pre-line text-pretty text-muted-foreground">{contact.notes}</p>
         </PanelSection>
       ) : null}

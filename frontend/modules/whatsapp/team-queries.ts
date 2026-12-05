@@ -14,7 +14,7 @@ export async function getTagsAndFolders(organizationId: string) {
 export type Organizers = Awaited<ReturnType<typeof getTagsAndFolders>>;
 
 /** Etiquetas, notas y programados de una conversación. */
-export async function getConversationTeam(organizationId: string, conversationId: string) {
+export const getConversationTeam = cache(async (organizationId: string, conversationId: string) => {
   const supabase = await createClient();
   const recent = new Date(Date.now() - 3 * 86_400_000).toISOString();
   const [links, notes, scheduled] = await Promise.all([
@@ -37,7 +37,7 @@ export async function getConversationTeam(organizationId: string, conversationId
       .limit(20),
   ]);
   return { tagIds: (links.data ?? []).map((link) => link.tag_id), notes: (notes.data ?? []).reverse(), scheduled: scheduled.data ?? [] };
-}
+});
 
 export type ConversationNote = Awaited<ReturnType<typeof getConversationTeam>>['notes'][number];
 export type ScheduledMessage = Awaited<ReturnType<typeof getConversationTeam>>['scheduled'][number];
@@ -80,3 +80,9 @@ export const getContactMatches = cache(async (organizationId: string, contactId:
 });
 
 export type Suggestion = Awaited<ReturnType<typeof getContactMatches>>['suggestions'][number];
+
+export async function getSavedReplies(organizationId: string) {
+  const supabase = await createClient();
+  const { data } = await supabase.from('saved_replies').select('id, title, body').eq('organization_id', organizationId).order('title').limit(200);
+  return data ?? [];
+}

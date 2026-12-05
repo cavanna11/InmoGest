@@ -40,7 +40,7 @@ export function navigationGroups(isOwner: boolean): NavGroup[] {
     {
       id: 'herramientas',
       title: 'Herramientas',
-      items: [...(isOwner ? [item('importar', 'Importar y exportar')] : []), item('automaticos', 'Mensajes automáticos', true)],
+      items: [...(isOwner ? [item('importar', 'Importar y exportar')] : []), item('automaticos', 'Mensajes automáticos')],
     },
     {
       id: 'configuracion',

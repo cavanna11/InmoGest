@@ -282,6 +282,24 @@ isOneToOne: false
   Update: { "color"?: string,"created_at"?: string,"id"?: string,"name"?: string,"organization_id"?: string }
   Relationships: []
 },
+"auto_notices": {
+  Row: { "contact_id": string,"conversation_id": string,"created_at": string,"id": string,"message_id": string | null,"organization_id": string,"property_id": string,"send_after": string,"status": string,"status_reason": string | null,"updated_at": string }
+  Insert: { "contact_id": string,"conversation_id": string,"created_at"?: string,"id"?: string,"message_id"?: string | null,"organization_id": string,"property_id": string,"send_after": string,"status"?: string,"status_reason"?: string | null,"updated_at"?: string }
+  Update: { "contact_id"?: string,"conversation_id"?: string,"created_at"?: string,"id"?: string,"message_id"?: string | null,"organization_id"?: string,"property_id"?: string,"send_after"?: string,"status"?: string,"status_reason"?: string | null,"updated_at"?: string }
+  Relationships: [ { foreignKeyName: "auto_notices_organization_id_contact_id_fkey", columns: ["organization_id","contact_id"], isOneToOne: false, referencedRelation: "contacts", referencedColumns: ["organization_id","id"] }, { foreignKeyName: "auto_notices_organization_id_property_id_fkey", columns: ["organization_id","property_id"], isOneToOne: false, referencedRelation: "properties", referencedColumns: ["organization_id","id"] }, { foreignKeyName: "auto_notices_organization_id_message_id_fkey", columns: ["organization_id","message_id"], isOneToOne: false, referencedRelation: "messages", referencedColumns: ["organization_id","id"] } ]
+},
+"automation_settings": {
+  Row: { "match_notice_enabled": boolean,"organization_id": string,"updated_at": string,"updated_by": string | null }
+  Insert: { "match_notice_enabled"?: boolean,"organization_id": string,"updated_at"?: string,"updated_by"?: string | null }
+  Update: { "match_notice_enabled"?: boolean,"organization_id"?: string,"updated_at"?: string,"updated_by"?: string | null }
+  Relationships: []
+},
+"saved_replies": {
+  Row: { "body": string,"created_at": string,"id": string,"organization_id": string,"title": string,"updated_at": string }
+  Insert: { "body": string,"created_at"?: string,"id"?: string,"organization_id": string,"title": string,"updated_at"?: string }
+  Update: { "body"?: string,"created_at"?: string,"id"?: string,"organization_id"?: string,"title"?: string,"updated_at"?: string }
+  Relationships: []
+},
 "scheduled_messages": {
   Row: { "author_id": string | null,"body": string,"cancel_if_reply": boolean,"conversation_id": string,"created_at": string,"id": string,"message_id": string | null,"organization_id": string,"send_at": string,"status": string,"status_reason": string | null,"updated_at": string }
   Insert: { "author_id"?: string | null,"body": string,"cancel_if_reply"?: boolean,"conversation_id": string,"created_at"?: string,"id"?: string,"message_id"?: string | null,"organization_id": string,"send_at": string,"status"?: string,"status_reason"?: string | null,"updated_at"?: string }
@@ -698,7 +716,7 @@ isOneToOne: false
                   ]
                 },"platform_settings": {
                   Row: {
-                    "allow_draft_legal_documents": boolean,"current_privacy_id": string | null,"current_terms_id": string | null,"id": boolean,"payment_instructions": string,"signup_max_organizations_per_user": number,"signup_window_hours": number,"trial_plan_code": string,"updated_at": string,"updated_by": string | null,"version": number,"wa_auto_daily_limit": number,"wa_auto_hourly_limit": number,"wa_auto_min_interval_seconds": number,"wa_auto_window_end": string | null,"wa_auto_window_start": string | null,"wa_max_retries": number
+                    "allow_draft_legal_documents": boolean,"current_privacy_id": string | null,"current_terms_id": string | null,"id": boolean,"payment_instructions": string,"signup_max_organizations_per_user": number,"signup_window_hours": number,"trial_plan_code": string,"updated_at": string,"updated_by": string | null,"version": number,"wa_auto_daily_limit": number,"wa_auto_hourly_limit": number,"wa_auto_min_interval_seconds": number,"wa_auto_window_end": string | null,"public_app_url": string,"wa_auto_weekdays": number[],"wa_auto_window_start": string | null,"wa_max_retries": number
                   }
                   ComputedFields: never
                   Insert: {
@@ -1100,6 +1118,12 @@ isOneToOne: false
                            },
 "approve_payment":
 { Args: { "p_note"?: string,"p_report_id": string }; Returns: undefined
+                           },
+"set_match_notice":
+{ Args: { "p_enabled": boolean,"p_organization_id": string }; Returns: undefined
+                           },
+"cancel_auto_notice":
+{ Args: { "p_id": string }; Returns: undefined
                            },
 "cancel_scheduled_message":
 { Args: { "p_id": string }; Returns: undefined

@@ -1,4 +1,5 @@
 import { formatDate, formatTime } from '@inmogest/shared';
+import { greetingName } from './replies.ts';
 
 export const CONNECTION_STATUS = {
   connecting: { label: 'Esperando escaneo', variant: 'warning', help: 'Escaneá el código con el WhatsApp del número: Dispositivos vinculados → Vincular un dispositivo.' },
@@ -46,21 +47,22 @@ export function propertyMessage(input: { title: string; price: string | null; lo
 
 /** Saludo de una propiedad que coincide con la búsqueda: usa el nombre solo si parece un nombre. */
 export function matchGreeting(fullName: string): string {
-  const first = fullName.trim().split(/\s+/)[0] ?? '';
-  const name = /^\p{L}{2,}$/u.test(first) ? ` ${first.charAt(0).toUpperCase()}${first.slice(1).toLowerCase()}` : '';
+  const first = greetingName(fullName);
+  const name = first ? ` ${first}` : '';
   return `Hola${name}, tenemos una propiedad que puede servirte:`;
 }
 
 export const TAG_COLORS = {
-  blue: { label: 'Azul', dot: 'bg-blue-500' },
-  green: { label: 'Verde', dot: 'bg-green-600' },
-  orange: { label: 'Naranja', dot: 'bg-orange-500' },
-  red: { label: 'Rojo', dot: 'bg-red-500' },
-  violet: { label: 'Violeta', dot: 'bg-violet-500' },
-  gray: { label: 'Gris', dot: 'bg-gray-500' },
+  blue: { label: 'Azul', dot: 'bg-blue-700', chip: 'bg-blue-700 text-white' },
+  green: { label: 'Verde', dot: 'bg-green-800', chip: 'bg-green-800 text-white' },
+  orange: { label: 'Naranja', dot: 'bg-orange-700', chip: 'bg-orange-700 text-white' },
+  red: { label: 'Rojo', dot: 'bg-red-700', chip: 'bg-red-700 text-white' },
+  violet: { label: 'Violeta', dot: 'bg-violet-700', chip: 'bg-violet-700 text-white' },
+  gray: { label: 'Gris', dot: 'bg-gray-600', chip: 'bg-gray-600 text-white' },
 } as const;
 export type TagColor = keyof typeof TAG_COLORS;
-export const tagDot = (color: string) => (color in TAG_COLORS ? TAG_COLORS[color as TagColor] : TAG_COLORS.gray).dot;
+
+export const tagChip = (color: string) => (color in TAG_COLORS ? TAG_COLORS[color as TagColor] : TAG_COLORS.gray).chip;
 
 export const SCHEDULED_REASONS: Record<string, string> = {
   client_replied: 'Se canceló porque el cliente escribió antes.',

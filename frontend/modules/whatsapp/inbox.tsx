@@ -13,11 +13,12 @@ import { getOrganizationDetails } from '@/modules/organization/queries.ts';
 import { InboxLive, OpenConversation } from './components.tsx';
 import { ScheduledList } from './extras.tsx';
 import { ContactPanel } from './contact-panel.tsx';
+import { tagChip } from './labels.ts';
 import { ChatList, InboxOrganizers, InboxViewChips, InboxViews } from './inbox-lists.tsx';
-import { DetailsToggle, InboxSearch, InboxShell, OpenWindowButton } from './inbox-shell.tsx';
+import { DetailsToggle, InboxSearch, InboxShell, OpenWindowButton, RailToggle } from './inbox-shell.tsx';
 import { OrganizeMenu } from './organize.tsx';
 import { SuggestionBar } from './suggestions.tsx';
-import { getConversationTeam, getTagsAndFolders } from './team-queries.ts';
+import { getConversationTeam, getSavedReplies, getTagsAndFolders } from './team-queries.ts';
 import { getConversation, getInboxCounts, getMessages, hasActiveConnection, listConversations } from './queries.ts';
 import { AssignSelect, ConversationStatusActions, ConversationThread, ReplyBox } from './thread.tsx';
 import { inboxHref, initials, parseInboxParams, type InboxBase } from './views.ts';
@@ -39,7 +40,7 @@ export async function Inbox({
 }) {
   const state = parseInboxParams(searchParams);
   const selected = state.conversationId;
-  const [items, counts, connected, conversation, messages, members, details, organizers, team] = await Promise.all([
+  const [items, counts, connected, conversation, messages, members, details, organizers, team, replies] = await Promise.all([
     listConversations(organization.id, state),
     getInboxCounts(organization.id),
     hasActiveConnection(organization.id),
@@ -49,6 +50,7 @@ export async function Inbox({
     getOrganizationDetails(organization.id),
     getTagsAndFolders(organization.id),
     selected ? getConversationTeam(organization.id, selected) : null,
+    selected ? getSavedReplies(organization.id) : [],
   ]);
   const disconnected = conversation?.whatsapp_connections?.status !== 'connected' || Boolean(conversation?.whatsapp_connections?.removed_at);
   const canReassign = organization.isOwner || Boolean(details?.agents_can_reassign);
@@ -86,7 +88,10 @@ export async function Inbox({
           <>
             <div className="grid gap-2 border-b border-border p-3">
               <div className="flex items-center justify-between gap-2">
-                <h1 className="text-lg font-bold">WhatsApp</h1>
+                <div className="flex items-center gap-1">
+                  <RailToggle />
+                  <h1 className="text-lg font-bold">WhatsApp</h1>
+                </div>
                 {base === '/panel/conversaciones' ? <OpenWindowButton /> : null}
               </div>
               <InboxSearch base={base} state={state} />
@@ -99,15 +104,17 @@ export async function Inbox({
         details={
           conversation ? (
             <Suspense key={conversation.id} fallback={<div className="p-4"><PageSkeleton variant="list" /></div>}>
-              <ContactPanel organization={organization} conversation={conversation} members={members} base={base} />
+              <ContactPanel organization={organization} conversation={conversation} members={members} base={base} userId={user.id} />
             </Suspense>
           ) : null
         }
       >
         {conversation ? (
-          <section aria-label={`Conversación con ${name}`} className="@container/hilo flex min-h-0 flex-1 flex-col">
+          // Una sola clave para todo el chat: al cambiar se rearma entero. Con la misma clave repetida en
+          // dos hermanos, React no borraba el hilo anterior y los chats quedaban apilados.
+          <section key={conversation.id} aria-label={`Conversación con ${name}`} className="@container/hilo flex min-h-0 flex-1 flex-col">
             <OpenConversation conversationId={conversation.id} lastMessageId={messages.at(-1)?.id ?? ''} needed={conversation.unread_count > 0 || !conversation.assigned_user_id} />
-            <header className="flex flex-wrap items-center gap-2 border-b border-border bg-surface px-2 py-2">
+            <header className="z-10 flex flex-wrap items-center gap-2 border-b border-border bg-surface px-2 py-2 shadow-sm">
               <Button asChild variant="ghost" size="icon" className="size-10 @3xl:hidden">
                 <Link href={inboxHref(base, state, { conversationId: null })} aria-label="Volver a la lista de conversaciones">
                   <ArrowLeft aria-hidden="true" />
@@ -123,10 +130,17 @@ export async function Inbox({
                   {conversation.status === 'pending' ? <Badge variant="highlight">Pendiente</Badge> : null}
                   {conversation.status === 'resolved' ? <Badge variant="success">Resuelta</Badge> : null}
                   {conversation.contacts?.do_not_contact ? <Badge variant="warning">No contactar</Badge> : null}
+                  {organizers.tags
+                    .filter((tag) => team?.tagIds.includes(tag.id))
+                    .map((tag) => (
+                      <span key={tag.id} className={`rounded-md px-2 py-0.5 font-semibold ${tagChip(tag.color)}`}>
+                        {tag.name}
+                      </span>
+                    ))}
                 </p>
               </div>
               {organization.canWrite ? (
-                <OrganizeMenu key={conversation.id} conversationId={conversation.id} {...organizers} tagIds={team?.tagIds ?? []} folderId={conversation.folder_id} isOwner={organization.isOwner} />
+                <OrganizeMenu conversationId={conversation.id} {...organizers} tagIds={team?.tagIds ?? []} folderId={conversation.folder_id} isOwner={organization.isOwner} />
               ) : null}
               {organization.canWrite ? <ConversationStatusActions conversationId={conversation.id} status={conversation.status} /> : null}
               {canReassign && organization.canWrite ? (
@@ -140,7 +154,6 @@ export async function Inbox({
               <DetailsToggle />
             </header>
             <ConversationThread
-              key={conversation.id}
               messages={messages}
               notes={team?.notes ?? []}
               members={members}
@@ -149,17 +162,19 @@ export async function Inbox({
               viewer={{ userId: user.id, isOwner: organization.isOwner, canWrite: organization.canWrite }}
             />
             {organization.canWrite && !disconnected && !conversation.contacts?.do_not_contact ? (
-              <Suspense key={`sugerencia-${conversation.id}`} fallback={null}>
+              <Suspense fallback={null}>
                 <SuggestionBar organizationId={organization.id} contactId={conversation.contact_id} contactName={name} />
               </Suspense>
             ) : null}
             <ScheduledList items={team?.scheduled ?? []} canWrite={organization.canWrite} />
             {organization.canWrite ? (
               <ReplyBox
-                key={conversation.id}
                 organizationId={organization.id}
                 conversationId={conversation.id}
                 disabled={disconnected}
+                contactName={conversation.contacts?.full_name ?? ''}
+                replies={replies}
+                canDeleteReplies={organization.isOwner}
               />
             ) : (
               <p className="border-t border-border bg-surface p-4 text-sm text-muted-foreground">La cuenta está en solo lectura: los mensajes se reciben, pero no se puede responder.</p>

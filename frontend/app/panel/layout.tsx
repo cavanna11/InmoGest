@@ -42,12 +42,14 @@ export default function PanelLayout({ children }: LayoutProps<'/panel'>) {
       <Suspense fallback={<SidebarFallback />}>
         <PanelSidebar />
       </Suspense>
-      {/* La bandeja (data-bleed) ocupa todo el alto y el ancho, sin los márgenes del resto del panel. */}
-      <SidebarInset className="min-w-0 has-[[data-bleed]]:h-dvh has-[[data-bleed]]:overflow-hidden">
+      {/* La bandeja (data-bleed) ocupa todo el alto y el ancho, sin los márgenes del resto del panel. Al
+          navegar, Next deja la pantalla anterior oculta (display: none) en la página: solo cuenta la visible,
+          o las demás secciones quedaban sin poder desplazarse hasta recargar. */}
+      <SidebarInset className="min-w-0 has-[[data-bleed]:not([style*=none])]:h-dvh has-[[data-bleed]:not([style*=none])]:overflow-hidden">
         <Suspense fallback={<HeaderFallback />}>
           <PanelHeader />
         </Suspense>
-        <main id="contenido" tabIndex={-1} className="mx-auto w-full max-w-6xl flex-1 px-4 pt-6 pb-24 outline-none has-[[data-bleed]]:flex has-[[data-bleed]]:min-h-0 has-[[data-bleed]]:max-w-none has-[[data-bleed]]:flex-col has-[[data-bleed]]:p-0 has-[[data-bleed]]:pb-16 sm:px-6 md:pb-10 md:has-[[data-bleed]]:pb-0 lg:px-8 lg:pt-8 sm:has-[[data-bleed]]:px-0 lg:has-[[data-bleed]]:px-0 lg:has-[[data-bleed]]:pt-0">
+        <main id="contenido" tabIndex={-1} className="mx-auto w-full max-w-6xl flex-1 px-4 pt-6 pb-24 outline-none has-[[data-bleed]:not([style*=none])]:flex has-[[data-bleed]:not([style*=none])]:min-h-0 has-[[data-bleed]:not([style*=none])]:max-w-none has-[[data-bleed]:not([style*=none])]:flex-col has-[[data-bleed]:not([style*=none])]:p-0 has-[[data-bleed]:not([style*=none])]:pb-16 sm:px-6 md:pb-10 md:has-[[data-bleed]:not([style*=none])]:pb-0 lg:px-8 lg:pt-8 sm:has-[[data-bleed]:not([style*=none])]:px-0 lg:has-[[data-bleed]:not([style*=none])]:px-0 lg:has-[[data-bleed]:not([style*=none])]:pt-0">
           {children}
         </main>
       </SidebarInset>

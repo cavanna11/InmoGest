@@ -53,6 +53,10 @@ const TEXT_PAIRS: Array<[string, string]> = [
   ['sidebar', 'muted-foreground'],
   ['sidebar-primary', 'sidebar-primary-foreground'],
   ['sidebar-accent', 'sidebar-accent-foreground'],
+  ['rail', 'rail-foreground'],
+  ['rail', 'rail-muted-foreground'],
+  ['rail-active', 'rail-active-foreground'],
+  ['chat', 'foreground'],
 ];
 
 const UI_PAIRS: Array<[string, string]> = [
