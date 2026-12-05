@@ -110,7 +110,9 @@ export async function Inbox({
         }
       >
         {conversation ? (
-          <section aria-label={`Conversación con ${name}`} className="@container/hilo flex min-h-0 flex-1 flex-col">
+          // Una sola clave para todo el chat: al cambiar se rearma entero. Con la misma clave repetida en
+          // dos hermanos, React no borraba el hilo anterior y los chats quedaban apilados.
+          <section key={conversation.id} aria-label={`Conversación con ${name}`} className="@container/hilo flex min-h-0 flex-1 flex-col">
             <OpenConversation conversationId={conversation.id} lastMessageId={messages.at(-1)?.id ?? ''} needed={conversation.unread_count > 0 || !conversation.assigned_user_id} />
             <header className="z-10 flex flex-wrap items-center gap-2 border-b border-border bg-surface px-2 py-2 shadow-sm">
               <Button asChild variant="ghost" size="icon" className="size-10 @3xl:hidden">
@@ -138,7 +140,7 @@ export async function Inbox({
                 </p>
               </div>
               {organization.canWrite ? (
-                <OrganizeMenu key={conversation.id} conversationId={conversation.id} {...organizers} tagIds={team?.tagIds ?? []} folderId={conversation.folder_id} isOwner={organization.isOwner} />
+                <OrganizeMenu conversationId={conversation.id} {...organizers} tagIds={team?.tagIds ?? []} folderId={conversation.folder_id} isOwner={organization.isOwner} />
               ) : null}
               {organization.canWrite ? <ConversationStatusActions conversationId={conversation.id} status={conversation.status} /> : null}
               {canReassign && organization.canWrite ? (
@@ -152,7 +154,6 @@ export async function Inbox({
               <DetailsToggle />
             </header>
             <ConversationThread
-              key={conversation.id}
               messages={messages}
               notes={team?.notes ?? []}
               members={members}
@@ -161,14 +162,13 @@ export async function Inbox({
               viewer={{ userId: user.id, isOwner: organization.isOwner, canWrite: organization.canWrite }}
             />
             {organization.canWrite && !disconnected && !conversation.contacts?.do_not_contact ? (
-              <Suspense key={`sugerencia-${conversation.id}`} fallback={null}>
+              <Suspense fallback={null}>
                 <SuggestionBar organizationId={organization.id} contactId={conversation.contact_id} contactName={name} />
               </Suspense>
             ) : null}
             <ScheduledList items={team?.scheduled ?? []} canWrite={organization.canWrite} />
             {organization.canWrite ? (
               <ReplyBox
-                key={conversation.id}
                 organizationId={organization.id}
                 conversationId={conversation.id}
                 disabled={disconnected}
