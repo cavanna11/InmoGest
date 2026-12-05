@@ -315,12 +315,14 @@ F-33 no bloquea el lanzamiento del MVP. No se desarrollan integraciones particul
 - **Mensajes programados:** los escribe un agente para una conversación y cuentan como envío humano: no usan los límites ni el horario de los automáticos. Hasta 5 pendientes por conversación y hasta 60 días de anticipación. Se cancelan si el cliente pide la baja y, salvo que el agente lo desactive, si el cliente escribe antes.
 - **Envío a varios clientes (F-42):** hasta 20 destinatarios por tanda, con salida espaciada (30 segundos entre uno y otro), solo a contactos que ya escribieron a la inmobiliaria, sin baja y que no hayan recibido esa propiedad. Siempre con vista previa y confirmación. Son valores propios de SEISE para reducir riesgos; no garantizan que el número no sea restringido.
 - **Planes:** F-38 a F-43 están en todos los planes, porque nada de esto es automático.
+- **Respuestas guardadas:** compartidas por la inmobiliaria. Se insertan escribiendo «/» en el cuadro de mensaje; `{nombre}` se reemplaza por el nombre del cliente.
+- **Anotaciones en la ficha:** la ficha lateral del chat deja anotar sobre el cliente; son las mismas notas internas del chat.
 - La asistencia con IA para responder queda fuera de este alcance.
 
 ### Mensajes automáticos de WhatsApp
 Son automáticos los mensajes de las automatizaciones (F-20) y los recordatorios por WhatsApp (F-35). Las respuestas y envíos hechos por un agente desde el CRM son humanos y no cuentan para estos límites.
 
-**Límites globales**, iguales para todas las inmobiliarias, aplicados **por número conectado** y configurables desde el panel de superadministrador. Valores iniciales:
+**Límites globales**, iguales para todas las inmobiliarias, aplicados **por número conectado** y configurables desde el panel de superadministrador (el horario, por ahora, solo en la base). Valores iniciales:
 
 | Operación | Límite |
 |---|---:|
@@ -332,14 +334,16 @@ Son automáticos los mensajes de las automatizaciones (F-20) y los recordatorios
 Estos valores son una política propia de SEISE para reducir riesgos; **no** son límites oficiales de WhatsApp ni garantizan que el número no sea restringido.
 
 Requisitos:
-- **Cola de mensajes:** todo mensaje automático entra a una cola y se envía respetando los límites; lo que no puede enviarse dentro del límite queda para la siguiente ventana permitida **[A CONFIRMAR: o se descarta pasado cierto tiempo]**.
+- **Cola de mensajes:** todo mensaje automático entra a una cola y se envía respetando los límites; lo que no puede enviarse dentro del límite queda para la siguiente ventana permitida sin descartarse; antes de salir se vuelve a comprobar que siga correspondiendo.
 - **Prevención de duplicados:** el mismo mensaje automático no se envía dos veces al mismo contacto por el mismo evento (por ejemplo, la misma coincidencia o el mismo recordatorio de visita), aunque haya reintentos.
-- **Control de horarios:** solo se envían dentro del horario permitido, en hora de Argentina. Horario inicial: **[A CONFIRMAR]**; configurable desde el panel de superadministrador.
+- **Control de horarios:** solo se envían dentro del horario permitido, en hora de Argentina. Horario inicial (aprobado el 04/12/2026): lunes a sábado de 9 a 20.
 - **Registro de resultados y errores:** cada envío registra estado (en cola, enviado, fallido, cancelado), intentos y error.
-- **Pausa automática:** ante errores relevantes de un número (por ejemplo, desconexión o restricción), los envíos automáticos de ese número se pausan y se notifica al dueño. Qué errores disparan la pausa y cómo se reanuda: **[A CONFIRMAR]**.
+- **Pausa automática:** ante errores relevantes de un número (por ejemplo, desconexión o restricción), los envíos automáticos de ese número se pausan y se notifica al dueño. Hoy la dispara un automático que falla después de los reintentos; el dueño la reanuda desde «Mensajes automáticos».
 - **Diferenciación:** en la conversación y en los registros se distingue un mensaje automático de una respuesta humana.
 - **Consentimiento:** solo se envían a contactos con conversación previa con la inmobiliaria y que no pidieron la baja. Si un contacto pide no recibir más mensajes (ej. "BAJA"), queda marcado como "no contactar" y no recibe automáticos; los agentes pueden seguir respondiéndole si él escribe.
 - Solo funcionan en planes Profesional y Empresa y con la cuenta activa o en prueba.
+
+**Primer automático: aviso de propiedad que coincide (aprobado el 04/12/2026).** Apagado por defecto; lo activa o desactiva el dueño de cada inmobiliaria. Se programa cuando una propiedad entra como disponible (o pasa de borrador o pausada a disponible), no al guardar una búsqueda. Espera 10 minutos y se puede cancelar mientras tanto. Texto: «Hola {nombre}, encontramos una propiedad que puede llegar a cumplir con tus expectativas. Si estás de acuerdo, podés verla en este link: …», más «Si no querés recibir más avisos, respondé BAJA». Un solo aviso por contacto y propiedad.
 
 ### Recordatorios de agenda por WhatsApp (P1)
 - Plantillas editables por la inmobiliaria, anticipación configurable y horarios de envío.

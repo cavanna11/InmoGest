@@ -9,13 +9,19 @@
  */
 /* Fondo del chat: puntos tenues con los tokens del tema (sin imágenes). */
 @utility chat-pattern {
-  background-color: var(--muted);
+  background-color: var(--chat);
   background-image: radial-gradient(color-mix(in srgb, var(--primary) 12%, transparent) 1px, transparent 1px);
   background-size: 18px 18px;
 }
 
 @theme inline {
   --color-background: var(--background);
+  --color-rail: var(--rail);
+  --color-rail-foreground: var(--rail-foreground);
+  --color-rail-muted-foreground: var(--rail-muted-foreground);
+  --color-rail-active: var(--rail-active);
+  --color-rail-active-foreground: var(--rail-active-foreground);
+  --color-chat: var(--chat);
   --color-foreground: var(--foreground);
   --color-surface: var(--surface);
   --color-surface-foreground: var(--surface-foreground);

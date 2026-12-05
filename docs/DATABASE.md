@@ -93,6 +93,8 @@ Implementado en el incremento 1.7: conexiones, conversaciones, mensajes, cola, e
 
 **Bandeja de equipo (F-39 a F-41):** `conversation_tags` y `conversation_tag_links` (varias etiquetas por chat), `conversation_folders` y `conversations.folder_id` (una carpeta; `set_conversation_folder`), `conversation_notes` (aparte de `messages`: nunca pasan por la cola) y `scheduled_messages` (se crean y cancelan con `schedule_whatsapp_message` y `cancel_scheduled_message`; `claim_whatsapp_outbox` los pasa a la cola a su hora; se cancelan con la baja o si el cliente escribe). Al registrar `property_sent`, las coincidencias de ese contacto y propiedad quedan `sent`.
 
+**Respuestas guardadas y avisos automáticos (F-20, F-40):** `saved_replies` (por inmobiliaria; borra solo el dueño o soporte). `automation_settings` (un interruptor por inmobiliaria, apagado por defecto; `set_match_notice`) y `auto_notices` (un aviso por contacto y propiedad; `cancel_auto_notice`). Un trigger de `properties` los programa y `claim_whatsapp_outbox` los pasa a la cola dentro del horario (`platform_settings.wa_auto_weekdays` y ventana) y de los topes por número; un fallo definitivo pausa el número.
+
 ## Relaciones
 
 ```text

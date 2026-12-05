@@ -4,8 +4,8 @@ import Link from 'next/link';
 import { Button } from '@/components/ui/button.tsx';
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty.tsx';
 import { cn } from '@/lib/utils.ts';
-import { LinkPending } from './inbox-shell.tsx';
-import { conversationTime, tagDot } from './labels.ts';
+import { LinkPending, RailToggle } from './inbox-shell.tsx';
+import { conversationTime, tagChip } from './labels.ts';
 import type { InboxItem } from './queries.ts';
 import type { Organizers } from './team-queries.ts';
 import { INBOX_VIEWS, inboxHref, initials, waitLabel, type InboxBase, type InboxCounts, type InboxState, type InboxView } from './views.ts';
@@ -26,8 +26,11 @@ const VIEW_ICONS: Record<InboxView, typeof Inbox> = {
 /** Columna de vistas con contadores. Cambiar de vista conserva la conversación abierta. */
 export function InboxViews({ base, state, counts }: { base: InboxBase; state: InboxState; counts: InboxCounts }) {
   return (
-    <nav aria-label="Vistas de chats" className="grid gap-0.5 p-2">
-      <p className="px-2 pt-1 pb-1.5 text-xs font-semibold tracking-wide text-muted-foreground uppercase">Chats</p>
+    <nav aria-label="Vistas de chats" className="grid grid-cols-1 gap-0.5 p-2">
+      <div className="flex items-center justify-between gap-2 pl-2">
+        <p className="text-xs font-semibold tracking-wide text-rail-muted-foreground uppercase">Chats</p>
+        <RailToggle hide />
+      </div>
       {INBOX_VIEWS.map((view) => {
         const Icon = VIEW_ICONS[view.value];
         const current = view.value === state.view;
@@ -38,7 +41,7 @@ export function InboxViews({ base, state, counts }: { base: InboxBase; state: In
             aria-current={current ? 'page' : undefined}
             className={cn(
               'flex min-h-9 items-center gap-2.5 rounded-md px-2 text-sm transition-colors',
-              current ? 'bg-primary-soft font-semibold text-primary-soft-foreground' : 'text-foreground hover:bg-muted',
+              current ? 'bg-rail-active font-semibold text-rail-active-foreground' : 'text-rail-foreground hover:bg-white/10',
             )}
           >
             <Icon aria-hidden="true" className="size-4 shrink-0" />
@@ -55,15 +58,15 @@ export function InboxViews({ base, state, counts }: { base: InboxBase; state: In
 /** Etiquetas y carpetas para filtrar; volver a tocar la elegida quita el filtro. */
 export function InboxOrganizers({ base, state, tags, folders, compact }: Organizers & { base: InboxBase; state: InboxState; compact?: boolean }) {
   if (tags.length === 0 && folders.length === 0) {
-    return compact ? null : <p className="border-t border-border px-4 py-3 text-xs text-muted-foreground">Abrí un chat y tocá “Etiquetas” para crear etiquetas y carpetas.</p>;
+    return compact ? null : <p className="border-t border-white/15 px-4 py-3 text-xs text-rail-muted-foreground">Abrí un chat y tocá “Etiquetas” para crear etiquetas y carpetas.</p>;
   }
   const entries = [
-    ...tags.map((tag) => ({ id: tag.id, name: tag.name, on: state.tagId === tag.id, href: inboxHref(base, state, { tagId: state.tagId === tag.id ? null : tag.id }), dot: tagDot(tag.color) as string | null })),
-    ...folders.map((folder) => ({ id: folder.id, name: folder.name, on: state.folderId === folder.id, href: inboxHref(base, state, { folderId: state.folderId === folder.id ? null : folder.id }), dot: null })),
+    ...tags.map((tag) => ({ id: tag.id, name: tag.name, on: state.tagId === tag.id, href: inboxHref(base, state, { tagId: state.tagId === tag.id ? null : tag.id }), chip: tagChip(tag.color) as string | null })),
+    ...folders.map((folder) => ({ id: folder.id, name: folder.name, on: state.folderId === folder.id, href: inboxHref(base, state, { folderId: state.folderId === folder.id ? null : folder.id }), chip: null })),
   ];
   return (
-    <nav aria-label="Filtrar por etiqueta o carpeta" className={compact ? 'flex gap-1.5 overflow-x-auto pb-0.5 @[60rem]:hidden' : 'grid gap-0.5 border-t border-border p-2'}>
-      {compact ? null : <p className="px-2 pt-1 pb-1.5 text-xs font-semibold tracking-wide text-muted-foreground uppercase">Etiquetas y carpetas</p>}
+    <nav aria-label="Filtrar por etiqueta o carpeta" className={compact ? 'flex gap-1.5 overflow-x-auto p-0.5 @[60rem]:hidden @[60rem]:group-data-[rail=hidden]/inbox:flex' : 'grid grid-cols-1 gap-0.5 border-t border-white/15 p-2'}>
+      {compact ? null : <p className="px-2 pt-1 pb-1.5 text-xs font-semibold tracking-wide text-rail-muted-foreground uppercase">Etiquetas y carpetas</p>}
       {entries.map((entry) => (
         <Link
           key={entry.id}
@@ -71,12 +74,23 @@ export function InboxOrganizers({ base, state, tags, folders, compact }: Organiz
           aria-current={entry.on ? 'true' : undefined}
           className={cn(
             'flex items-center gap-2',
-            compact ? 'h-8 shrink-0 rounded-full border px-3 text-xs font-medium whitespace-nowrap' : 'min-h-9 rounded-md border px-2 text-sm',
-            entry.on ? 'border-transparent bg-primary-soft font-semibold text-primary-soft-foreground' : cn('hover:bg-muted', compact ? 'border-border' : 'border-transparent'),
+            compact ? 'h-8 shrink-0 rounded-md px-2.5 text-xs font-semibold whitespace-nowrap' : 'min-h-9 rounded-md px-2 text-sm',
+            // Las etiquetas van llenas con su color; las carpetas, con ícono.
+            compact
+              ? cn(entry.chip ?? 'border border-border', entry.on && 'ring-2 ring-ring ring-offset-1', !entry.chip && entry.on && 'bg-primary-soft text-primary-soft-foreground')
+              : entry.on
+                ? 'bg-rail-active font-semibold text-rail-active-foreground'
+                : 'text-rail-foreground hover:bg-white/10',
           )}
         >
-          {entry.dot ? <span aria-hidden="true" className={cn('size-3 shrink-0 rounded-full', entry.dot)} /> : <Folder aria-hidden="true" className="size-4 shrink-0" />}
-          <span className="min-w-0 flex-1 truncate">{entry.name}</span>
+          {compact ? null : entry.chip ? null : <Folder aria-hidden="true" className="size-4 shrink-0" />}
+          {!compact && entry.chip ? (
+            <span className="min-w-0 flex-1">
+              <span className={cn('inline-block max-w-full truncate rounded-md px-2 py-0.5 align-middle text-xs font-semibold', entry.chip)}>{entry.name}</span>
+            </span>
+          ) : (
+            <span className="min-w-0 flex-1 truncate">{entry.name}</span>
+          )}
           <LinkPending />
         </Link>
       ))}
@@ -87,7 +101,7 @@ export function InboxOrganizers({ base, state, tags, folders, compact }: Organiz
 /** Las mismas vistas en una fila deslizable, cuando no entra la columna. */
 export function InboxViewChips({ base, state, counts }: { base: InboxBase; state: InboxState; counts: InboxCounts }) {
   return (
-    <nav aria-label="Vistas de chats" className="flex gap-1.5 overflow-x-auto pb-0.5 @[60rem]:hidden">
+    <nav aria-label="Vistas de chats" className="flex gap-1.5 overflow-x-auto pb-0.5 @[60rem]:hidden @[60rem]:group-data-[rail=hidden]/inbox:flex">
       {INBOX_VIEWS.map((view) => {
         const current = view.value === state.view;
         return (
@@ -223,8 +237,7 @@ export function ChatList({
                   {tags
                     .filter((tag) => item.tag_ids.includes(tag.id))
                     .map((tag) => (
-                      <span key={tag.id} className="flex items-center gap-1 rounded-full border border-border px-2 py-0.5 font-medium text-foreground">
-                        <span aria-hidden="true" className={cn('size-2 rounded-full', tagDot(tag.color))} />
+                      <span key={tag.id} className={cn('max-w-40 truncate rounded-md px-2 py-0.5 font-semibold', tagChip(tag.color))}>
                         {tag.name}
                       </span>
                     ))}

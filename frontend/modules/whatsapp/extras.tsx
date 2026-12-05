@@ -2,7 +2,7 @@
 
 import { formatDateTime } from '@inmogest/shared';
 import { CalendarClock, Lock, Trash2, X } from 'lucide-react';
-import { useState, useTransition } from 'react';
+import { useId, useState, useTransition } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button.tsx';
 import { Checkbox } from '@/components/ui/checkbox.tsx';
@@ -10,7 +10,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Di
 import { Field, FieldError, FieldLabel } from '@/components/ui/field.tsx';
 import { Textarea } from '@/components/ui/textarea.tsx';
 import { SCHEDULED_REASONS } from './labels.ts';
-import { cancelScheduledAction, deleteNoteAction, scheduleMessageAction } from './team-actions.ts';
+import { addNoteAction, cancelScheduledAction, deleteNoteAction, scheduleMessageAction } from './team-actions.ts';
 import type { ConversationNote, ScheduledMessage } from './team-queries.ts';
 
 /** Nota del equipo dentro del hilo: punteada y con candado, para no confundirla con un mensaje. */
@@ -177,5 +177,75 @@ export function ScheduleButton({ conversationId, getDraft, onScheduled }: { conv
         </form>
       </DialogContent>
     </Dialog>
+  );
+}
+
+type PanelNote = { id: string; body: string; author: string; date: string; canDelete: boolean };
+
+/** Anotaciones del cliente en la ficha: las mismas notas internas del chat, siempre a la vista. */
+export function ContactNotes({ conversationId, notes, canWrite }: { conversationId: string; notes: PanelNote[]; canWrite: boolean }) {
+  const [text, setText] = useState('');
+  const [pending, startTransition] = useTransition();
+  // La ficha puede estar dos veces en la página (al costado y en el panel deslizable).
+  const id = useId();
+
+  function save() {
+    const body = text.trim();
+    if (!body) return;
+    startTransition(async () => {
+      const result = await addNoteAction(conversationId, body);
+      if (result.status === 'error') toast.error(result.message ?? 'No se pudo guardar la anotación.');
+      else setText('');
+    });
+  }
+
+  function remove(noteId: string) {
+    if (!window.confirm('¿Borrar esta anotación?')) return;
+    startTransition(async () => {
+      const result = await deleteNoteAction(noteId);
+      if (result.status === 'error') toast.error(result.message ?? 'No se pudo borrar.');
+    });
+  }
+
+  return (
+    <div className="grid gap-2">
+      {canWrite ? (
+        <form
+          className="grid gap-2"
+          onSubmit={(event) => {
+            event.preventDefault();
+            save();
+          }}
+        >
+          <label htmlFor={id} className="sr-only">
+            Nueva anotación
+          </label>
+          <Textarea id={id} rows={2} maxLength={4000} placeholder="Anotá algo de este cliente" value={text} onChange={(event) => setText(event.target.value)} className="min-h-16" />
+          <Button type="submit" size="sm" className="justify-self-end" disabled={pending || !text.trim()}>
+            {pending ? 'Guardando…' : 'Anotar'}
+          </Button>
+        </form>
+      ) : null}
+      {notes.length === 0 ? <p className="text-xs text-muted-foreground">Sin anotaciones. Solo las ve tu equipo.</p> : null}
+      {notes.length > 0 ? (
+        <ul className="grid max-h-72 gap-1.5 overflow-y-auto">
+          {notes.map((note) => (
+            <li key={note.id} className="grid gap-0.5 rounded-md bg-highlight-soft px-3 py-2 text-highlight-soft-foreground">
+              <p className="break-words whitespace-pre-wrap">{note.body}</p>
+              <p className="flex items-center gap-2 text-xs">
+                <span className="min-w-0 flex-1 truncate tabular-nums">
+                  {note.author} · {note.date}
+                </span>
+                {note.canDelete ? (
+                  <button type="button" disabled={pending} aria-label="Borrar anotación" className="grid size-7 place-items-center rounded-md hover:bg-surface" onClick={() => remove(note.id)}>
+                    <Trash2 aria-hidden="true" className="size-3.5" />
+                  </button>
+                ) : null}
+              </p>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </div>
   );
 }

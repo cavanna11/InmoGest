@@ -27,6 +27,7 @@ import { err, type Err } from './result.ts';
  *   IG020 fecha de un mensaje programado fuera de rango
  *   IG021 máximo de mensajes programados por conversación
  *   IG022 el mensaje programado ya no está pendiente
+ *   IG023 el plan no incluye mensajes automáticos
  */
 
 export type DbErrorCode =
@@ -56,6 +57,7 @@ export type DbErrorCode =
   | 'invalid_schedule_time'
   | 'too_many_scheduled'
   | 'scheduled_not_pending'
+  | 'automations_not_in_plan'
   | 'unexpected';
 
 const INVITATION_MESSAGES: Record<string, string> = {
@@ -150,6 +152,8 @@ export function translateDbError(error: DbErrorLike | null | undefined): Err<DbE
       return err('invalid_schedule_time', 'Elegí una fecha y hora futuras, hasta 60 días desde hoy.');
     case 'IG021':
       return err('too_many_scheduled', 'Esta conversación ya tiene 5 mensajes programados. Cancelá alguno para sumar otro.');
+    case 'IG023':
+      return err('automations_not_in_plan', 'Los mensajes automáticos están en los planes Profesional y Empresa.');
     case 'IG022':
       return err('scheduled_not_pending', 'Ese mensaje ya salió o se canceló.');
     default:

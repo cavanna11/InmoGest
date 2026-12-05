@@ -64,6 +64,15 @@
   --sidebar-border: #dfe7e4;
   --sidebar-ring: #0a7468;
 
+  /* Bandeja de WhatsApp: columna de vistas en verde petróleo oscuro y fondo de chat más marcado, para
+     que se distinga del resto del panel y la atención vaya a las conversaciones. */
+  --rail: #0b3b36;
+  --rail-foreground: #e6f4f1;
+  --rail-muted-foreground: #a9cfc8;
+  --rail-active: #d8f1ec;
+  --rail-active-foreground: #075049;
+  --chat: #dfece8;
+
   /* Geometría */
   --radius: 0.625rem;
 
@@ -114,4 +123,11 @@
   --sidebar-accent-foreground: #9ff0e4;
   --sidebar-border: #243533;
   --sidebar-ring: #5fd8c7;
+
+  --rail: #07100f;
+  --rail-foreground: #eef5f3;
+  --rail-muted-foreground: #a3b5b2;
+  --rail-active: #14302c;
+  --rail-active-foreground: #9ff0e4;
+  --chat: #0a1413;
 }

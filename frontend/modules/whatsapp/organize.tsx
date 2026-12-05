@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button.tsx';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover.tsx';
 import type { FormState } from '@/lib/action.ts';
 import { cn } from '@/lib/utils.ts';
-import { TAG_COLORS, tagDot, type TagColor } from './labels.ts';
+import { TAG_COLORS, tagChip, type TagColor } from './labels.ts';
 import { createFolderAction, createTagAction, deleteOrganizerAction, setFolderAction, toggleTagAction } from './team-actions.ts';
 import type { Organizers } from './team-queries.ts';
 
@@ -39,12 +39,13 @@ export function OrganizeMenu({
     if (window.confirm(`¿Borrar ${kind === 'tag' ? 'la etiqueta' : 'la carpeta'} “${label}” de todos los chats?`)) run(() => deleteOrganizerAction(kind, id));
   }
 
-  function Row({ selected, label, dot, onPick, onDelete }: { selected: boolean; label: string; dot?: string; onPick: () => void; onDelete?: () => void }) {
+  function Row({ selected, label, chip, onPick, onDelete }: { selected: boolean; label: string; chip?: string; onPick: () => void; onDelete?: () => void }) {
     return (
       <div className="flex items-center gap-1">
         <button type="button" aria-pressed={selected} disabled={pending} onClick={onPick} className="flex min-h-9 min-w-0 flex-1 items-center gap-2 rounded-md px-2 text-left text-sm hover:bg-muted">
-          {dot ? <span aria-hidden="true" className={cn('size-3 shrink-0 rounded-full', dot)} /> : null}
-          <span className="min-w-0 flex-1 truncate">{label}</span>
+          <span className="min-w-0 flex-1">
+            <span className={cn('inline-block max-w-full truncate align-middle', chip && `rounded-md px-2 py-0.5 text-xs font-semibold ${chip}`)}>{label}</span>
+          </span>
           {selected ? <Check aria-hidden="true" className="size-4 text-primary" /> : null}
         </button>
         {onDelete && isOwner ? (
@@ -72,7 +73,7 @@ export function OrganizeMenu({
             {Row({
               selected: tagIds.includes(tag.id),
               label: tag.name,
-              dot: tagDot(tag.color),
+              chip: tagChip(tag.color),
               onPick: () => run(() => toggleTagAction(conversationId, tag.id, !tagIds.includes(tag.id))),
               onDelete: () => remove('tag', tag.id, tag.name),
             })}

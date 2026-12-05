@@ -1,6 +1,6 @@
 'use client';
 
-import { ExternalLink, Loader2, PanelRight, Search, X } from 'lucide-react';
+import { ExternalLink, Loader2, PanelLeftClose, PanelLeftOpen, PanelRight, Search, X } from 'lucide-react';
 import { useLinkStatus } from 'next/link';
 import { useRouter } from 'next/navigation';
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
@@ -10,7 +10,7 @@ import { cn } from '@/lib/utils.ts';
 import { useLocalPreference } from '@/modules/panel/local-preference.ts';
 import { inboxHref, type InboxBase, type InboxState } from './views.ts';
 
-type Details = { open: boolean; toggle: () => void; openSheet: () => void };
+type Details = { open: boolean; toggle: () => void; openSheet: () => void; rail: boolean; toggleRail: () => void };
 
 const DetailsContext = createContext<Details | null>(null);
 
@@ -35,22 +35,24 @@ export function InboxShell({
   children: ReactNode;
 }) {
   const [open, setOpen] = useLocalPreference<boolean>('inmopanel-bandeja-ficha', true);
+  const [rail, setRail] = useLocalPreference<boolean>('inmopanel-bandeja-vistas', true);
   const [sheet, setSheet] = useState(false);
   const column = Boolean(details) && open;
   return (
-    <DetailsContext.Provider value={{ open, toggle: () => setOpen(!open), openSheet: () => setSheet(true) }}>
-      <div className="@container min-h-0 flex-1">
+    <DetailsContext.Provider value={{ open, toggle: () => setOpen(!open), openSheet: () => setSheet(true), rail, toggleRail: () => setRail(!rail) }}>
+      <div data-rail={rail ? 'shown' : 'hidden'} className="group/inbox @container min-h-0 flex-1">
         <div
           className={cn(
-            'grid h-full min-h-0 grid-cols-1 grid-rows-[minmax(0,1fr)] bg-surface @3xl:grid-cols-[19rem_minmax(0,1fr)] @[60rem]:grid-cols-[13rem_19rem_minmax(0,1fr)]',
-            column && '@[74rem]:grid-cols-[13rem_20rem_minmax(0,1fr)_19rem]',
+            'grid h-full min-h-0 grid-cols-1 grid-rows-[minmax(0,1fr)] bg-surface @3xl:grid-cols-[19rem_minmax(0,1fr)]',
+            rail && '@[60rem]:grid-cols-[14rem_19rem_minmax(0,1fr)]',
+            column && (rail ? '@[80rem]:grid-cols-[14rem_20rem_minmax(0,1fr)_19rem]' : '@[80rem]:grid-cols-[21rem_minmax(0,1fr)_19rem]'),
           )}
         >
-          <div className="hidden min-h-0 overflow-y-auto border-r border-border @[60rem]:block">{filters}</div>
-          <div className={cn('flex min-h-0 min-w-0 flex-col border-r border-border', hasConversation && 'hidden @3xl:flex')}>{list}</div>
+          {rail ? <div className="hidden min-h-0 overflow-y-auto bg-rail text-rail-foreground @[60rem]:block">{filters}</div> : null}
+          <div className={cn('flex min-h-0 min-w-0 flex-col border-r border-border shadow-md @3xl:z-10', hasConversation && 'hidden @3xl:flex')}>{list}</div>
           <div className={cn('flex min-h-0 min-w-0 flex-col', !hasConversation && 'hidden @3xl:flex')}>{children}</div>
           {column ? (
-            <aside aria-label={detailsTitle} className="hidden min-h-0 overflow-y-auto border-l border-border @[74rem]:block">
+            <aside aria-label={detailsTitle} className="hidden min-h-0 overflow-y-auto border-l border-border bg-background @[80rem]:block">
               {details}
             </aside>
           ) : null}
@@ -71,19 +73,37 @@ export function InboxShell({
   );
 }
 
+/** Ocultar o volver a mostrar la columna de vistas; oculta, las vistas quedan arriba de la lista. */
+export function RailToggle({ hide }: { hide?: boolean }) {
+  const details = useContext(DetailsContext);
+  if (!details || (!hide && details.rail)) return null;
+  const label = hide ? 'Ocultar la columna de vistas' : 'Mostrar la columna de vistas';
+  return (
+    <button
+      type="button"
+      onClick={details.toggleRail}
+      aria-label={label}
+      title={label}
+      className={cn('size-9 shrink-0 place-items-center rounded-md', hide ? 'grid hover:bg-white/10' : 'hidden hover:bg-muted @[60rem]:grid')}
+    >
+      {hide ? <PanelLeftClose aria-hidden="true" className="size-4" /> : <PanelLeftOpen aria-hidden="true" className="size-4" />}
+    </button>
+  );
+}
+
 export function DetailsToggle() {
   const details = useContext(DetailsContext);
   if (!details) return null;
   return (
     <>
-      <Button type="button" variant="ghost" size="icon" className="size-10 @[74rem]:hidden" onClick={details.openSheet} aria-label="Ver datos del contacto" title="Datos del contacto">
+      <Button type="button" variant="ghost" size="icon" className="size-10 @[80rem]:hidden" onClick={details.openSheet} aria-label="Ver datos del contacto" title="Datos del contacto">
         <PanelRight aria-hidden="true" />
       </Button>
       <Button
         type="button"
         variant="ghost"
         size="icon"
-        className="hidden size-10 @[74rem]:inline-flex"
+        className="hidden size-10 @[80rem]:inline-flex"
         onClick={details.toggle}
         aria-pressed={details.open}
         aria-label={details.open ? 'Ocultar la ficha del contacto' : 'Mostrar la ficha del contacto'}

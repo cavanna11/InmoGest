@@ -118,3 +118,7 @@ Pendiente de la Fase 1 (llega con las tablas del CRM): claves foráneas compuest
 ## Resultados de etiquetas, coincidencias y programados (04/12/2026)
 
 typecheck, lint, 343 tests unitarios, build y `check:env`. Las 20 suites pgTAP (618 aserciones) pasaron sobre un PostgreSQL 17 local descartable con un sustituto mínimo de Supabase. Las migraciones `20261204120000` y `20261204130000` se aplicaron a producción el 04/12/2026 con aprobación del dueño y respaldo previo; después, en una transacción revertida, respondieron la lista, los contadores y la función que usa el worker. **No verificado:** pantallas en el navegador, Supabase real, tipos regenerados (`database.types.ts` se editó a mano), worker enviando un programado e integración/E2E.
+
+## Resultados de avisos automáticos, respuestas guardadas y rediseño de la bandeja (04/12/2026)
+
+typecheck, lint, 354 tests unitarios y build. Las 21 suites pgTAP (639 aserciones) pasaron sobre un PostgreSQL 17 local descartable con un sustituto mínimo de Supabase. La bandeja se probó en un Chromium sin ventana con una página estática armada con los componentes reales y datos inventados: el botón «Ir a lo último» no cambia solo, cada chat abre abajo, «/» inserta con Enter, la columna de vistas se oculta y vuelve, y no hubo errores de consola. **No verificado:** la aplicación completa en el navegador (navegación real de Next, Server Actions, Supabase), la pantalla «Mensajes automáticos», el modo oscuro, un aviso automático saliendo por WhatsApp e integración/E2E.

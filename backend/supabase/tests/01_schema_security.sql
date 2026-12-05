@@ -48,7 +48,7 @@ select set_eq(
      where n.nspname = 'public' and has_function_privilege('authenticated', p.oid, 'execute') $$,
   array[
     'set_conversation_status(uuid,conversation_status)', 'inbox_conversations(uuid,text,text,integer,uuid,uuid)', 'inbox_counts(uuid)',
-    'set_conversation_folder(uuid,uuid)', 'schedule_whatsapp_message(uuid,text,timestamp with time zone,boolean)', 'cancel_scheduled_message(uuid)',
+    'set_conversation_folder(uuid,uuid)', 'set_match_notice(uuid,boolean)', 'cancel_auto_notice(uuid)', 'schedule_whatsapp_message(uuid,text,timestamp with time zone,boolean)', 'cancel_scheduled_message(uuid)',
     'current_support_organization()', 'end_support_session()', 'health()', 'my_organizations()',
     'registration_legal_documents()', 'resolve_organization_slug(text)', 'start_support_session(uuid)',
     'accept_invitation(text)', 'create_organization(text,text,uuid[])', 'invitation_preview(text)',

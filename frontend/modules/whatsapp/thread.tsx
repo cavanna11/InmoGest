@@ -1,7 +1,7 @@
 'use client';
 
 import { formatDate, formatTime } from '@inmogest/shared';
-import { AlertCircle, ArrowDown, Ban, Building2, Lock, Check, CheckCircle2, Clock, Clock3, FileText, Loader2, MoreVertical, Paperclip, RotateCcw, SendHorizontal, Smile } from 'lucide-react';
+import { AlertCircle, Ban, Building2, Lock, Check, CheckCircle2, Clock, Clock3, FileText, Loader2, MessageSquareText, MoreVertical, Paperclip, RotateCcw, SendHorizontal, Smile } from 'lucide-react';
 import { useActionState, useId, useRef, useState, useTransition } from 'react';
 import { toast } from 'sonner';
 import { FormMessage, SubmitButton } from '@/components/form-feedback.tsx';
@@ -11,21 +11,17 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Di
 import { Field, FieldDescription, FieldError, FieldLabel } from '@/components/ui/field.tsx';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu.tsx';
 import { Marker, MarkerContent } from '@/components/ui/marker.tsx';
-import {
-  MessageScroller,
-  MessageScrollerButton,
-  MessageScrollerContent,
-  MessageScrollerItem,
-  MessageScrollerProvider,
-  MessageScrollerViewport,
-} from '@/components/ui/message-scroller.tsx';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover.tsx';
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select.tsx';
 import { Badge } from '@/components/ui/surfaces.tsx';
 import { idle, type FormState } from '@/lib/action.ts';
 import { createClient } from '@/lib/supabase/browser.ts';
 import { cn } from '@/lib/utils.ts';
+import { authorName } from './authors.ts';
+import { ChatScroller } from './chat-scroller.tsx';
 import { NoteBubble, ScheduleButton } from './extras.tsx';
+import { RepliesDialog, ReplyMenu } from './quick-replies.tsx';
+import { fillReply, filterReplies, findSlashQuery, type SavedReply } from './replies.ts';
 import { addNoteAction } from './team-actions.ts';
 import type { ConversationNote } from './team-queries.ts';
 import { assignConversationAction, sendAttachmentAction, sendMessageAction, sendPropertyAction, setConversationStatusAction } from './actions.ts';
@@ -34,10 +30,6 @@ import type { InboxMessage } from './queries.ts';
 import type { InboxBase } from './views.ts';
 
 type Member = { userId: string; name: string };
-
-// Al abrir una conversación, el hilo arranca abajo (lo último) sin parpadeo: el script corre antes de
-// pintar, con los mensajes que ya vienen en el HTML.
-const scrollToEndScript = `(function(){var v=document.getElementById('mensajes');if(!v)return;v.scrollTop=v.scrollHeight;v.removeAttribute('data-pending-scroll');})()`;
 
 function dayLabel(iso: string, today: string, yesterday: string): string {
   const day = formatDate(iso);
@@ -126,7 +118,7 @@ function ChatBubble({ message, author, first }: { message: InboxMessage; author:
   );
 }
 
-/** Hilo de la conversación: se abre en lo último y sigue los mensajes nuevos (shadcn MessageScroller). */
+/** Hilo de la conversación: se abre en lo último y sigue los mensajes nuevos. */
 export function ConversationThread({
   messages,
   notes,
@@ -150,61 +142,48 @@ export function ConversationThread({
   // Separador de día delante de lo primero de cada día.
   const days = entries.map((entry) => dayLabel(entry.at, today, yesterday));
   return (
-    <MessageScrollerProvider autoScroll defaultScrollPosition="end">
-      <MessageScroller className="chat-pattern min-h-0 flex-1">
-        <MessageScrollerViewport id="mensajes" suppressHydrationWarning role="log" aria-label="Mensajes" tabIndex={0} className="px-3 @3xl:px-6">
-          <MessageScrollerContent className="gap-0 py-3">
-            {entries.length === 0 ? (
-              <MessageScrollerItem messageId="vacio">
-                <Marker variant="separator">
-                  <MarkerContent>Todavía no hay mensajes en esta conversación.</MarkerContent>
-                </Marker>
-              </MessageScrollerItem>
-            ) : null}
-            {entries.map((entry, index) => {
-              const day = days[index] ?? '';
-              const newDay = index === 0 || day !== days[index - 1];
-              const separator = newDay ? (
-                <div className="flex justify-center py-2">
-                  <span className="rounded-md bg-surface px-3 py-1 text-xs font-medium text-muted-foreground shadow-xs">{day}</span>
-                </div>
-              ) : null;
-              if (entry.note) {
-                const note = entry.note;
-                const writer = members.find((member) => member.userId === note.author_id)?.name ?? 'Ex integrante';
-                return (
-                  <MessageScrollerItem key={entry.id} messageId={entry.id}>
-                    {separator}
-                    <NoteBubble note={note} author={writer} time={formatTime(note.created_at)} canDelete={viewer.canWrite && (viewer.isOwner || note.author_id === viewer.userId)} />
-                  </MessageScrollerItem>
-                );
-              }
-              const message = entry.message;
-              const previous = entries[index - 1]?.message;
-              const outbound = message.direction === 'outbound';
-              const author = message.author_user_id
-                ? (members.find((member) => member.userId === message.author_user_id)?.name ?? 'Ex integrante')
-                : outbound
-                  ? 'Desde el teléfono'
-                  : null;
-              // La cola de la burbuja y el autor van en el primer mensaje de cada tanda.
-              const first = newDay || !previous || previous.direction !== message.direction || previous.author_user_id !== message.author_user_id;
-              return (
-                <MessageScrollerItem key={entry.id} messageId={entry.id} scrollAnchor={outbound}>
-                  {separator}
-                  <ChatBubble message={message} author={author} first={first} />
-                </MessageScrollerItem>
-              );
-            })}
-          </MessageScrollerContent>
-        </MessageScrollerViewport>
-        <script dangerouslySetInnerHTML={{ __html: scrollToEndScript }} />
-        <MessageScrollerButton size="icon" className="size-9 rounded-full shadow-sm">
-          <ArrowDown aria-hidden="true" />
-          <span className="sr-only">Ir a lo último</span>
-        </MessageScrollerButton>
-      </MessageScroller>
-    </MessageScrollerProvider>
+    <ChatScroller lastSentId={messages.findLast((message) => message.direction === 'outbound')?.id ?? ''}>
+      {entries.length === 0 ? (
+        <Marker variant="separator">
+          <MarkerContent>Todavía no hay mensajes en esta conversación.</MarkerContent>
+        </Marker>
+      ) : null}
+      {entries.map((entry, index) => {
+        const day = days[index] ?? '';
+        const newDay = index === 0 || day !== days[index - 1];
+        const separator = newDay ? (
+          <div className="flex justify-center py-2">
+            <span className="rounded-md bg-surface px-3 py-1 text-xs font-medium text-muted-foreground shadow-xs">{day}</span>
+          </div>
+        ) : null;
+        if (entry.note) {
+          const note = entry.note;
+          const writer = authorName(members, note.author_id, viewer.userId);
+          return (
+            <div key={entry.id}>
+              {separator}
+              <NoteBubble note={note} author={writer} time={formatTime(note.created_at)} canDelete={viewer.canWrite && (viewer.isOwner || note.author_id === viewer.userId)} />
+            </div>
+          );
+        }
+        const message = entry.message;
+        const previous = entries[index - 1]?.message;
+        const outbound = message.direction === 'outbound';
+        const author = message.author_user_id
+          ? authorName(members, message.author_user_id, viewer.userId)
+          : outbound
+            ? 'Desde el teléfono'
+            : null;
+        // La cola de la burbuja y el autor van en el primer mensaje de cada tanda.
+        const first = newDay || !previous || previous.direction !== message.direction || previous.author_user_id !== message.author_user_id;
+        return (
+          <div key={entry.id}>
+            {separator}
+            <ChatBubble message={message} author={author} first={first} />
+          </div>
+        );
+      })}
+    </ChatScroller>
   );
 }
 
@@ -214,7 +193,7 @@ function EmojiPicker({ onPick, disabled }: { onPick: (emoji: string) => void; di
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <Button type="button" variant="ghost" size="icon" className="size-10 shrink-0 rounded-full" disabled={disabled} aria-label="Insertar emoji" title="Emoji">
+        <Button type="button" variant="ghost" size="icon" className="hidden size-10 shrink-0 rounded-full @md/hilo:inline-flex" disabled={disabled} aria-label="Insertar emoji" title="Emoji">
           <Smile aria-hidden="true" />
         </Button>
       </PopoverTrigger>
@@ -235,18 +214,69 @@ function EmojiPicker({ onPick, disabled }: { onPick: (emoji: string) => void; di
  * Cuadro de abajo: responder al cliente o dejar una nota interna. Enter envía, Mayús+Enter baja de
  * línea. El texto se limpia al instante (no se manda dos veces) y vuelve si el envío falla.
  */
-export function ReplyBox({ organizationId, conversationId, disabled }: { organizationId: string; conversationId: string; disabled: boolean }) {
+export function ReplyBox({
+  organizationId,
+  conversationId,
+  disabled,
+  contactName,
+  replies,
+  canDeleteReplies,
+}: {
+  organizationId: string;
+  conversationId: string;
+  disabled: boolean;
+  contactName: string;
+  replies: SavedReply[];
+  canDeleteReplies: boolean;
+}) {
   const [mode, setMode] = useState<'reply' | 'note'>('reply');
   const [error, setError] = useState<FormState>(idle);
   const [uploading, setUploading] = useState(false);
   const [sending, startTransition] = useTransition();
   const fileRef = useRef<HTMLInputElement>(null);
   const bodyRef = useRef<HTMLTextAreaElement>(null);
+  const [slash, setSlash] = useState<{ start: number; query: string } | null>(null);
+  const [active, setActive] = useState(0);
+  const [managing, setManaging] = useState(false);
+  const menuId = useId();
+  const matches = slash ? filterReplies(replies, slash.query) : [];
+  const current = Math.min(active, Math.max(matches.length - 1, 0));
   // Sin número conectado no se responde, pero las notas siguen andando.
   const note = mode === 'note' || disabled;
 
   function clear() {
     if (bodyRef.current) bodyRef.current.value = '';
+    setSlash(null);
+  }
+
+  /** Mira si justo antes del cursor hay un "/palabra" para ofrecer las respuestas guardadas. */
+  function lookForSlash(field: HTMLTextAreaElement) {
+    const next = findSlashQuery(field.value, field.selectionStart);
+    if (next?.query !== slash?.query || next?.start !== slash?.start) setActive(0);
+    setSlash(next);
+  }
+
+  function pick(reply: SavedReply) {
+    const field = bodyRef.current;
+    if (!field || !slash) return;
+    field.setRangeText(fillReply(reply.body, contactName), slash.start, slash.start + slash.query.length + 1, 'end');
+    setSlash(null);
+    field.focus();
+  }
+
+  /** Teclado de la lista de respuestas: flechas, Enter o Tab para elegir, Escape para cerrarla. */
+  function menuKey(event: React.KeyboardEvent): boolean {
+    if (!slash) return false;
+    if (event.key === 'Escape') setSlash(null);
+    else if (matches.length === 0) return false;
+    else if (event.key === 'ArrowDown') setActive((current + 1) % matches.length);
+    else if (event.key === 'ArrowUp') setActive((current - 1 + matches.length) % matches.length);
+    else if ((event.key === 'Enter' && !event.shiftKey) || (event.key === 'Tab' && !event.shiftKey)) {
+      const reply = matches[current];
+      if (reply) pick(reply);
+    } else return false;
+    event.preventDefault();
+    return true;
   }
 
   function submit() {
@@ -331,6 +361,21 @@ export function ReplyBox({ organizationId, conversationId, disabled }: { organiz
       </div>
       {disabled ? <p className="text-xs">El número de esta conversación no está conectado: no se puede responder hasta reconectarlo.</p> : null}
       {error.status === 'error' ? <FormMessage state={error} /> : null}
+      {slash ? (
+        <ReplyMenu
+          id={menuId}
+          replies={matches}
+          active={current}
+          empty={replies.length === 0}
+          onPick={pick}
+          onHover={setActive}
+          onManage={() => {
+            setSlash(null);
+            setManaging(true);
+          }}
+        />
+      ) : null}
+      <RepliesDialog open={managing} onOpenChange={setManaging} replies={replies} canDelete={canDeleteReplies} />
       <form
         className="flex items-end gap-1"
         onSubmit={(event) => {
@@ -340,6 +385,9 @@ export function ReplyBox({ organizationId, conversationId, disabled }: { organiz
       >
         <input ref={fileRef} type="file" className="hidden" tabIndex={-1} aria-hidden="true" accept={Object.keys(ATTACHMENT_TYPES).join(',')} disabled={uploading} onChange={(event) => attach(event.currentTarget.files?.[0])} />
         <EmojiPicker onPick={insert} />
+        <Button type="button" variant="ghost" size="icon" className="size-10 shrink-0 rounded-full" onClick={() => setManaging(true)} aria-label="Respuestas guardadas" title="Respuestas guardadas (o escribí /)">
+          <MessageSquareText aria-hidden="true" />
+        </Button>
         {note ? null : (
           <>
             <Button type="button" variant="ghost" size="icon" className="size-10 shrink-0 rounded-full" disabled={uploading} onClick={() => fileRef.current?.click()} aria-label={uploading ? 'Subiendo archivo' : 'Adjuntar foto o archivo'} title="Adjuntar">
@@ -354,11 +402,17 @@ export function ReplyBox({ organizationId, conversationId, disabled }: { organiz
           rows={1}
           maxLength={4000}
           aria-label={note ? 'Nota interna' : 'Mensaje'}
-          title="Enter envía · Mayús + Enter para otra línea"
-          placeholder={note ? 'Escribí una nota para el equipo' : 'Escribí un mensaje'}
+          title="Enter envía · Mayús + Enter para otra línea · / para respuestas guardadas"
+          placeholder={note ? 'Escribí una nota para el equipo' : 'Mensaje, o / para respuestas'}
+          aria-controls={slash && matches.length ? menuId : undefined}
+          aria-activedescendant={slash && matches.length ? `${menuId}-${current}` : undefined}
+          onInput={(event) => lookForSlash(event.currentTarget)}
+          onClick={(event) => lookForSlash(event.currentTarget)}
+          onBlur={() => setSlash(null)}
           className="field-sizing-content max-h-40 min-h-10 w-full min-w-0 flex-1 resize-none rounded-2xl border border-input bg-surface px-4 py-2 text-base outline-none focus-visible:ring-2 focus-visible:ring-ring md:text-sm"
           onKeyDown={(event) => {
-            if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
+            if (event.nativeEvent.isComposing || menuKey(event)) return;
+            if (event.key === 'Enter' && !event.shiftKey) {
               event.preventDefault();
               submit();
             }
