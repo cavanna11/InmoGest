@@ -7,8 +7,10 @@ import { Badge } from '@/components/ui/surfaces.tsx';
 import type { ActiveOrganization } from '@/lib/tenant.ts';
 import { getContact } from '@/modules/contacts/queries.ts';
 import { budgetLabel } from '@/modules/searches/format.ts';
-import { getStages, listSearches } from '@/modules/searches/queries.ts';
+import { OPERATION_LABELS, TYPE_LABELS } from '@/modules/properties/labels.ts';
 import { getSendableProperties, type InboxConversation } from './queries.ts';
+import { MatchRow } from './suggestions.tsx';
+import { getContactMatches } from './team-queries.ts';
 import { SendPropertyPicker } from './thread.tsx';
 import { initials, type InboxBase } from './views.ts';
 
@@ -35,25 +37,21 @@ function Fact({ label, value }: { label: string; value: ReactNode }) {
 /** Ficha lateral de la conversación: datos del cliente, información del chat, acciones y qué busca. */
 export async function ContactPanel({
   organization,
-  userId,
   conversation,
   members,
   base,
 }: {
   organization: ActiveOrganization;
-  userId: string;
   conversation: InboxConversation;
   members: Array<{ userId: string; name: string }>;
   base: InboxBase;
 }) {
-  const [contact, { searches }, stages, properties] = await Promise.all([
+  const [contact, { searches, suggestions }, properties] = await Promise.all([
     getContact(organization.id, conversation.contact_id),
-    listSearches(organization.id, userId, { contactId: conversation.contact_id }),
-    getStages(organization.id),
+    getContactMatches(organization.id, conversation.contact_id),
     organization.canWrite ? getSendableProperties(organization.id) : Promise.resolve([]),
   ]);
   if (!contact) return <p className="p-4 text-sm text-muted-foreground">No encontramos el contacto.</p>;
-  const stageName = new Map(stages.map((stage) => [stage.id, stage.name]));
   const nameOf = (id: string | null) => (id ? (members.find((member) => member.userId === id)?.name ?? 'Ex integrante') : null);
   const agent = nameOf(conversation.assigned_user_id);
 
@@ -73,6 +71,50 @@ export async function ContactPanel({
           {contact.do_not_contact ? <Badge variant="destructive">No contactar</Badge> : null}
         </span>
       </div>
+
+      <PanelSection title="Qué busca">
+        {searches.length === 0 ? (
+          <p className="text-muted-foreground">
+            Sin búsquedas cargadas.{' '}
+            {organization.canWrite ? (
+              <Link href={`/panel/busquedas/nueva?contacto=${contact.id}`} className="font-medium text-primary underline underline-offset-4">
+                Cargar qué busca
+              </Link>
+            ) : null}
+          </p>
+        ) : (
+          <ul className="grid gap-1.5">
+            {searches.slice(0, 3).map((search) => (
+              <li key={search.id}>
+                <Link href={`/panel/busquedas/${search.id}`} className="grid gap-0.5 rounded-md bg-muted px-3 py-2 hover:bg-primary-soft">
+                  <span className="font-medium">
+                    {OPERATION_LABELS[search.operation]} · {search.property_types.map((type) => TYPE_LABELS[type]).join(', ')}
+                  </span>
+                  <span className="tabular-nums">
+                    {budgetLabel(search.budget_min, search.budget_max, search.currency)}
+                    {search.min_rooms ? ` · ${search.min_rooms}+ amb.` : ''}
+                  </span>
+                  {search.client_search_locations.length > 0 ? <span className="text-xs">{search.client_search_locations.map((zone) => zone.name).join(', ')}</span> : null}
+                  {search.notes ? <span className="line-clamp-3 text-xs whitespace-pre-line text-muted-foreground">{search.notes}</span> : null}
+                  <span className="text-xs text-muted-foreground">{search.stageName}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </PanelSection>
+
+      {suggestions.length > 0 ? (
+        <PanelSection title={`Para enviarle (${suggestions.length})`}>
+          <ul className="grid gap-3">
+            {suggestions.slice(0, 5).map((match) => (
+              <li key={match.property.id}>
+                <MatchRow match={match} contactId={contact.id} contactName={contact.full_name} canSend={organization.canWrite && !contact.do_not_contact} />
+              </li>
+            ))}
+          </ul>
+        </PanelSection>
+      ) : null}
 
       {organization.canWrite ? (
         <div className="grid gap-2 border-b border-border p-4">
@@ -132,35 +174,6 @@ export async function ContactPanel({
           <Fact label="Responsable" value={nameOf(contact.assigned_user_id) ?? 'Sin asignar'} />
           <Fact label="Cargado" value={formatDate(contact.created_at)} />
         </dl>
-      </PanelSection>
-
-      <PanelSection title="Qué busca">
-        {searches.length === 0 ? (
-          <p className="text-muted-foreground">
-            Sin búsquedas cargadas.{' '}
-            {organization.canWrite ? (
-              <Link href={`/panel/busquedas/nueva?contacto=${contact.id}`} className="font-medium text-primary underline underline-offset-4">
-                Cargar qué busca
-              </Link>
-            ) : null}
-          </p>
-        ) : (
-          <ul className="grid gap-1.5">
-            {searches.slice(0, 3).map((search) => {
-              const matches = search.match_results.filter((match) => !match.stale && match.status !== 'dismissed').length;
-              return (
-                <li key={search.id}>
-                  <Link href={`/panel/busquedas/${search.id}`} className="grid gap-0.5 rounded-md bg-muted px-3 py-2 hover:bg-primary-soft">
-                    <span className="font-medium tabular-nums">{budgetLabel(search.budget_min, search.budget_max, search.currency)}</span>
-                    <span className="text-xs text-muted-foreground">
-                      {stageName.get(search.stage_id) ?? 'Sin etapa'} · {matches === 1 ? '1 propiedad le sirve' : `${matches} propiedades le sirven`}
-                    </span>
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        )}
       </PanelSection>
 
       {contact.notes ? (

@@ -28,6 +28,7 @@ import { PhotoGrid } from '@/modules/properties/photo-grid.tsx';
 import { getDuplicateCandidates, getProperty, getPropertyChanges, organizationSlug, searchContacts } from '@/modules/properties/queries.ts';
 import { PropertySteps } from '@/modules/properties/steps.tsx';
 import { getPropertyMatches } from '@/modules/searches/queries.ts';
+import { SendMatchButton } from '@/modules/whatsapp/send-match.tsx';
 import { SendPropertyForm } from '@/modules/whatsapp/components.tsx';
 import { getPropertySends, getSendableContacts } from '@/modules/whatsapp/queries.ts';
 
@@ -265,14 +266,21 @@ async function Property({
           <ul className="mt-3 grid gap-2">
             {matches.length === 0 ? <li className="text-sm text-muted-foreground">Por ahora ninguna búsqueda activa coincide.</li> : null}
             {matches.map((match) => (
-              <li key={match.id}>
-                <Link href={`/panel/busquedas/${match.search_id}`} className="flex min-h-11 items-center justify-between gap-2 rounded-md bg-muted px-3 py-2 text-sm hover:bg-primary-soft">
+              <li key={match.id} className="flex flex-wrap items-center gap-2">
+                <Link href={`/panel/busquedas/${match.search_id}`} className="flex min-h-11 min-w-0 flex-1 items-center justify-between gap-2 rounded-md bg-muted px-3 py-2 text-sm hover:bg-primary-soft">
                   <span className="font-medium">{match.client_searches?.contacts?.full_name ?? 'Cliente'}</span>
                   <span className="flex items-center gap-1">
                     {match.over_budget ? <Badge variant="warning">Sobre presupuesto</Badge> : null}
                     <Badge variant="highlight">{match.score} %</Badge>
                   </span>
                 </Link>
+                {canWrite && match.client_searches && (property.status === 'available' || property.status === 'reserved') ? (
+                  match.status === 'sent' ? (
+                    <Badge variant="brand">Enviada</Badge>
+                  ) : match.status !== 'dismissed' ? (
+                    <SendMatchButton contactId={match.client_searches.contact_id} propertyId={property.id} contactName={match.client_searches.contacts?.full_name ?? 'este cliente'} />
+                  ) : null
+                ) : null}
               </li>
             ))}
           </ul>

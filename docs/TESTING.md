@@ -114,3 +114,7 @@ Pendiente de la Fase 1 (llega con las tablas del CRM): claves foráneas compuest
 10. «Ingresar como» → operar en la inmobiliaria → salir → no ver más sus datos.
 11. Página pública de propiedad visible sin sesión; borrador y pausada no encontradas.
 12. Mensaje automático (P1): respeta consentimiento, baja, horario y topes; no se duplica.
+
+## Resultados de etiquetas, coincidencias y programados (04/12/2026)
+
+typecheck, lint, 343 tests unitarios, build y `check:env`. Las 20 suites pgTAP (618 aserciones) pasaron sobre un PostgreSQL 17 local descartable con un sustituto mínimo de Supabase. Las migraciones `20261204120000` y `20261204130000` se aplicaron a producción el 04/12/2026 con aprobación del dueño y respaldo previo; después, en una transacción revertida, respondieron la lista, los contadores y la función que usa el worker. **No verificado:** pantallas en el navegador, Supabase real, tipos regenerados (`database.types.ts` se editó a mano), worker enviando un programado e integración/E2E.

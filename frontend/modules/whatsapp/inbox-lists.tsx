@@ -1,16 +1,19 @@
 import { formatDate, formatPhone } from '@inmogest/shared';
-import { AlertCircle, Check, Clock, Clock3, Eye, FileText, Image as ImageIcon, Inbox, Mic, UserCheck, UserRound, UserX, CheckCircle2, Hourglass, MessageCircle, Video } from 'lucide-react';
+import { AlertCircle, Check, Clock, Clock3, Eye, FileText, Image as ImageIcon, Inbox, Mic, UserCheck, UserRound, UserX, CheckCircle2, Hourglass, MessageCircle, Video, Folder, Sparkles } from 'lucide-react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button.tsx';
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty.tsx';
 import { cn } from '@/lib/utils.ts';
-import { conversationTime } from './labels.ts';
+import { LinkPending } from './inbox-shell.tsx';
+import { conversationTime, tagDot } from './labels.ts';
 import type { InboxItem } from './queries.ts';
+import type { Organizers } from './team-queries.ts';
 import { INBOX_VIEWS, inboxHref, initials, waitLabel, type InboxBase, type InboxCounts, type InboxState, type InboxView } from './views.ts';
 
 const VIEW_ICONS: Record<InboxView, typeof Inbox> = {
   all: Inbox,
   mine: UserRound,
+  matches: Sparkles,
   pending: Clock3,
   unread: Eye,
   unanswered: AlertCircle,
@@ -40,10 +43,43 @@ export function InboxViews({ base, state, counts }: { base: InboxBase; state: In
           >
             <Icon aria-hidden="true" className="size-4 shrink-0" />
             <span className="min-w-0 flex-1 truncate">{view.label}</span>
+            <LinkPending />
             <span className="text-xs tabular-nums">{counts[view.value]}</span>
           </Link>
         );
       })}
+    </nav>
+  );
+}
+
+/** Etiquetas y carpetas para filtrar; volver a tocar la elegida quita el filtro. */
+export function InboxOrganizers({ base, state, tags, folders, compact }: Organizers & { base: InboxBase; state: InboxState; compact?: boolean }) {
+  if (tags.length === 0 && folders.length === 0) {
+    return compact ? null : <p className="border-t border-border px-4 py-3 text-xs text-muted-foreground">Abrí un chat y tocá “Etiquetas” para crear etiquetas y carpetas.</p>;
+  }
+  const entries = [
+    ...tags.map((tag) => ({ id: tag.id, name: tag.name, on: state.tagId === tag.id, href: inboxHref(base, state, { tagId: state.tagId === tag.id ? null : tag.id }), dot: tagDot(tag.color) as string | null })),
+    ...folders.map((folder) => ({ id: folder.id, name: folder.name, on: state.folderId === folder.id, href: inboxHref(base, state, { folderId: state.folderId === folder.id ? null : folder.id }), dot: null })),
+  ];
+  return (
+    <nav aria-label="Filtrar por etiqueta o carpeta" className={compact ? 'flex gap-1.5 overflow-x-auto pb-0.5 @[60rem]:hidden' : 'grid gap-0.5 border-t border-border p-2'}>
+      {compact ? null : <p className="px-2 pt-1 pb-1.5 text-xs font-semibold tracking-wide text-muted-foreground uppercase">Etiquetas y carpetas</p>}
+      {entries.map((entry) => (
+        <Link
+          key={entry.id}
+          href={entry.href}
+          aria-current={entry.on ? 'true' : undefined}
+          className={cn(
+            'flex items-center gap-2',
+            compact ? 'h-8 shrink-0 rounded-full border px-3 text-xs font-medium whitespace-nowrap' : 'min-h-9 rounded-md border px-2 text-sm',
+            entry.on ? 'border-transparent bg-primary-soft font-semibold text-primary-soft-foreground' : cn('hover:bg-muted', compact ? 'border-border' : 'border-transparent'),
+          )}
+        >
+          {entry.dot ? <span aria-hidden="true" className={cn('size-3 shrink-0 rounded-full', entry.dot)} /> : <Folder aria-hidden="true" className="size-4 shrink-0" />}
+          <span className="min-w-0 flex-1 truncate">{entry.name}</span>
+          <LinkPending />
+        </Link>
+      ))}
     </nav>
   );
 }
@@ -100,15 +136,18 @@ export function ChatList({
   state,
   items,
   members,
+  tags,
   now,
 }: {
   base: InboxBase;
   state: InboxState;
   items: InboxItem[];
   members: Array<{ userId: string; name: string }>;
+  tags: Organizers['tags'];
   now: Date;
 }) {
   const view = INBOX_VIEWS.find((item) => item.value === state.view) ?? INBOX_VIEWS[0];
+  const filtered = Boolean(state.search || state.tagId || state.folderId);
   if (items.length === 0) {
     return (
       <Empty className="min-h-0 flex-1 gap-3 p-6">
@@ -116,13 +155,13 @@ export function ChatList({
           <EmptyMedia variant="icon">
             <MessageCircle aria-hidden="true" />
           </EmptyMedia>
-          <EmptyTitle className="text-sm">{state.search ? 'Sin resultados' : view.value === 'all' ? 'Todavía no hay conversaciones' : 'Nada por acá'}</EmptyTitle>
-          <EmptyDescription>{state.search ? `No encontramos “${state.search}” en esta vista.` : view.empty}</EmptyDescription>
+          <EmptyTitle className="text-sm">{filtered ? 'Sin resultados' : view.value === 'all' ? 'Todavía no hay conversaciones' : 'Nada por acá'}</EmptyTitle>
+          <EmptyDescription>{state.search ? `No encontramos “${state.search}” en esta vista.` : filtered ? 'Ningún chat de esta vista tiene ese filtro.' : view.empty}</EmptyDescription>
         </EmptyHeader>
-        {view.value !== 'all' || state.search ? (
+        {view.value !== 'all' || filtered ? (
           <EmptyContent>
             <Button asChild variant="outline" size="sm">
-              <Link href={inboxHref(base, state, { view: 'all', search: '' })}>Ver todos</Link>
+              <Link href={inboxHref(base, state, { view: 'all', search: '', tagId: null, folderId: null })}>Ver todos</Link>
             </Button>
           </EmptyContent>
         ) : null}
@@ -162,6 +201,7 @@ export function ChatList({
                 </span>
                 <span className={cn('flex items-center gap-2 text-sm', unread ? 'text-foreground' : 'text-muted-foreground')}>
                   <Preview item={item} />
+                  <LinkPending />
                   {unread ? (
                     <span className="grid h-5 min-w-5 shrink-0 place-items-center rounded-full bg-highlight px-1.5 text-xs font-semibold text-highlight-foreground tabular-nums">
                       {item.unread_count}
@@ -174,6 +214,20 @@ export function ChatList({
                   {showWait && item.awaiting_reply_since ? (
                     <span className="rounded-full bg-highlight-soft px-2 py-0.5 font-medium text-highlight-soft-foreground">Espera {waitLabel(item.awaiting_reply_since, now)}</span>
                   ) : null}
+                  {item.pending_matches > 0 ? (
+                    <span className="flex items-center gap-1 rounded-full bg-highlight px-2 py-0.5 font-semibold text-highlight-foreground">
+                      <Sparkles aria-hidden="true" className="size-3" />
+                      {item.pending_matches} para enviar
+                    </span>
+                  ) : null}
+                  {tags
+                    .filter((tag) => item.tag_ids.includes(tag.id))
+                    .map((tag) => (
+                      <span key={tag.id} className="flex items-center gap-1 rounded-full border border-border px-2 py-0.5 font-medium text-foreground">
+                        <span aria-hidden="true" className={cn('size-2 rounded-full', tagDot(tag.color))} />
+                        {tag.name}
+                      </span>
+                    ))}
                   {item.do_not_contact ? <span className="font-medium text-destructive">No contactar</span> : null}
                   <span className="ml-auto flex min-w-0 items-center gap-1">
                     {agent ? (

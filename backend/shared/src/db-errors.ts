@@ -24,6 +24,9 @@ import { err, type Err } from './result.ts';
  *   IG017 propiedad sin página pública
  *   IG018 la publicación la gestiona una integración (Mercado Libre por API)
  *   IG019 Mercado Libre no conectado
+ *   IG020 fecha de un mensaje programado fuera de rango
+ *   IG021 máximo de mensajes programados por conversación
+ *   IG022 el mensaje programado ya no está pendiente
  */
 
 export type DbErrorCode =
@@ -50,6 +53,9 @@ export type DbErrorCode =
   | 'property_not_public'
   | 'listing_managed'
   | 'mercadolibre_not_connected'
+  | 'invalid_schedule_time'
+  | 'too_many_scheduled'
+  | 'scheduled_not_pending'
   | 'unexpected';
 
 const INVITATION_MESSAGES: Record<string, string> = {
@@ -140,6 +146,12 @@ export function translateDbError(error: DbErrorLike | null | undefined): Err<DbE
       return err('listing_managed', 'Esta publicación la maneja InmoPanel en Mercado Libre: cambiala desde la publicación.');
     case 'IG019':
       return err('mercadolibre_not_connected', 'Mercado Libre no está conectado. El dueño lo puede conectar en Integraciones.');
+    case 'IG020':
+      return err('invalid_schedule_time', 'Elegí una fecha y hora futuras, hasta 60 días desde hoy.');
+    case 'IG021':
+      return err('too_many_scheduled', 'Esta conversación ya tiene 5 mensajes programados. Cancelá alguno para sumar otro.');
+    case 'IG022':
+      return err('scheduled_not_pending', 'Ese mensaje ya salió o se canceló.');
     default:
       return err('unexpected', 'Ocurrió un error inesperado. Intentá de nuevo en unos minutos.');
   }

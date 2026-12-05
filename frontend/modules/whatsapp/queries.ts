@@ -1,7 +1,7 @@
 import 'server-only';
 import { createClient } from '@/lib/supabase/server.ts';
 import { MEDIA_BUCKET } from './labels.ts';
-import { INBOX_VIEWS, type InboxCounts, type InboxView } from './views.ts';
+import { INBOX_VIEWS, type InboxCounts, type InboxState } from './views.ts';
 
 const SIGNED_URL_SECONDS = 3600;
 
@@ -50,9 +50,15 @@ export async function countUnreadConversations(organizationId: string) {
   return count ?? 0;
 }
 
-export async function listConversations(organizationId: string, view: InboxView, search: string) {
+export async function listConversations(organizationId: string, state: InboxState) {
   const supabase = await createClient();
-  const { data } = await supabase.rpc('inbox_conversations', { p_organization_id: organizationId, p_view: view, p_search: search });
+  const { data } = await supabase.rpc('inbox_conversations', {
+    p_organization_id: organizationId,
+    p_view: state.view,
+    p_search: state.search,
+    ...(state.tagId ? { p_tag_id: state.tagId } : {}),
+    ...(state.folderId ? { p_folder_id: state.folderId } : {}),
+  });
   return data ?? [];
 }
 
@@ -70,7 +76,7 @@ export async function getConversation(organizationId: string, conversationId: st
   const { data } = await supabase
     .from('conversations')
     .select(
-      'id, contact_id, phone_e164, assigned_user_id, assigned_at, status, resolved_at, resolved_by, created_at, last_message_at, last_inbound_at, awaiting_reply_since, contacts(full_name, do_not_contact), whatsapp_connections(phone_e164, status, removed_at)',
+      'id, contact_id, folder_id, unread_count, phone_e164, assigned_user_id, assigned_at, status, resolved_at, resolved_by, created_at, last_message_at, last_inbound_at, awaiting_reply_since, contacts(full_name, do_not_contact), whatsapp_connections(phone_e164, status, removed_at)',
     )
     .eq('organization_id', organizationId)
     .eq('id', conversationId)

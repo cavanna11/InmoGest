@@ -22,8 +22,8 @@ import {
   type QrResult,
 } from './actions.ts';
 
-const FALLBACK_REFRESH_MS = 20_000;
-const REFRESH_DEBOUNCE_MS = 300;
+const FALLBACK_REFRESH_MS = 45_000;
+const REFRESH_DEBOUNCE_MS = 700;
 const STATE_POLL_MS = 5_000;
 
 /** Refresca la bandeja cuando cambia algo (Realtime, filtrado por RLS), con un refresco lento de respaldo. */
@@ -31,10 +31,23 @@ export function InboxLive({ organizationId }: { organizationId: string }) {
   const router = useRouter();
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined;
+    let stale = false;
+    // Con la pestaña oculta no se pide nada: se actualiza una vez al volver.
     const refresh = () => {
+      if (document.hidden) {
+        stale = true;
+        return;
+      }
       clearTimeout(timer);
       timer = setTimeout(() => router.refresh(), REFRESH_DEBOUNCE_MS);
     };
+    const onVisible = () => {
+      if (!document.hidden && stale) {
+        stale = false;
+        refresh();
+      }
+    };
+    document.addEventListener('visibilitychange', onVisible);
     const supabase = createClient();
     const filter = `organization_id=eq.${organizationId}`;
     const channel = supabase
@@ -46,6 +59,7 @@ export function InboxLive({ organizationId }: { organizationId: string }) {
     return () => {
       clearTimeout(timer);
       clearInterval(fallback);
+      document.removeEventListener('visibilitychange', onVisible);
       void supabase.removeChannel(channel);
     };
   }, [organizationId, router]);
@@ -53,10 +67,11 @@ export function InboxLive({ organizationId }: { organizationId: string }) {
 }
 
 /** Marca como leída al abrir y con cada mensaje nuevo mientras está abierta. */
-export function OpenConversation({ conversationId, lastMessageId }: { conversationId: string; lastMessageId: string }) {
+export function OpenConversation({ conversationId, lastMessageId, needed }: { conversationId: string; lastMessageId: string; needed: boolean }) {
   useEffect(() => {
-    void openConversationAction(conversationId);
-  }, [conversationId, lastMessageId]);
+    // Solo si hay algo que marcar o asignar: llamar siempre recargaba la bandeja entera en cada apertura.
+    if (needed) void openConversationAction(conversationId);
+  }, [conversationId, lastMessageId, needed]);
   return null;
 }
 

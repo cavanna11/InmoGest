@@ -258,15 +258,45 @@ isOneToOne: false
       referencedColumns: ["organization_id","id"]
     }
                   ]
-                },"conversations": {
-                  Row: {
+                },"conversation_folders": {
+  Row: { "created_at": string,"id": string,"name": string,"organization_id": string }
+  Insert: { "created_at"?: string,"id"?: string,"name": string,"organization_id": string }
+  Update: { "created_at"?: string,"id"?: string,"name"?: string,"organization_id"?: string }
+  Relationships: []
+},
+"conversation_notes": {
+  Row: { "author_id": string | null,"body": string,"conversation_id": string,"created_at": string,"id": string,"organization_id": string,"updated_at": string }
+  Insert: { "author_id"?: string | null,"body": string,"conversation_id": string,"created_at"?: string,"id"?: string,"organization_id": string,"updated_at"?: string }
+  Update: { "author_id"?: string | null,"body"?: string,"conversation_id"?: string,"created_at"?: string,"id"?: string,"organization_id"?: string,"updated_at"?: string }
+  Relationships: []
+},
+"conversation_tag_links": {
+  Row: { "conversation_id": string,"created_at": string,"organization_id": string,"tag_id": string }
+  Insert: { "conversation_id": string,"created_at"?: string,"organization_id": string,"tag_id": string }
+  Update: { "conversation_id"?: string,"created_at"?: string,"organization_id"?: string,"tag_id"?: string }
+  Relationships: []
+},
+"conversation_tags": {
+  Row: { "color": string,"created_at": string,"id": string,"name": string,"organization_id": string }
+  Insert: { "color"?: string,"created_at"?: string,"id"?: string,"name": string,"organization_id": string }
+  Update: { "color"?: string,"created_at"?: string,"id"?: string,"name"?: string,"organization_id"?: string }
+  Relationships: []
+},
+"scheduled_messages": {
+  Row: { "author_id": string | null,"body": string,"cancel_if_reply": boolean,"conversation_id": string,"created_at": string,"id": string,"message_id": string | null,"organization_id": string,"send_at": string,"status": string,"status_reason": string | null,"updated_at": string }
+  Insert: { "author_id"?: string | null,"body": string,"cancel_if_reply"?: boolean,"conversation_id": string,"created_at"?: string,"id"?: string,"message_id"?: string | null,"organization_id": string,"send_at": string,"status"?: string,"status_reason"?: string | null,"updated_at"?: string }
+  Update: { "author_id"?: string | null,"body"?: string,"cancel_if_reply"?: boolean,"conversation_id"?: string,"created_at"?: string,"id"?: string,"message_id"?: string | null,"organization_id"?: string,"send_at"?: string,"status"?: string,"status_reason"?: string | null,"updated_at"?: string }
+  Relationships: []
+},
+"conversations": {
+                  Row: { "folder_id": string | null,
                     "awaiting_reply_since": string | null,"last_inbound_at": string | null,"last_message_direction": Database["public"]['Enums']["message_direction"] | null,"last_message_status": Database["public"]['Enums']["message_status"] | null,"last_message_type": Database["public"]['Enums']["message_type"] | null,"resolved_at": string | null,"resolved_by": string | null,"status": Database["public"]['Enums']["conversation_status"],"assigned_at": string | null,"assigned_user_id": string | null,"connection_id": string,"contact_id": string,"created_at": string,"has_inbound": boolean,"id": string,"last_message_at": string | null,"last_message_preview": string,"organization_id": string,"phone_e164": string,"unread_count": number,"updated_at": string
                   }
                   ComputedFields: never
-                  Insert: {
+                  Insert: { "folder_id"?: string | null,
                     "awaiting_reply_since"?: string | null,"last_inbound_at"?: string | null,"last_message_direction"?: Database["public"]['Enums']["message_direction"] | null,"last_message_status"?: Database["public"]['Enums']["message_status"] | null,"last_message_type"?: Database["public"]['Enums']["message_type"] | null,"resolved_at"?: string | null,"resolved_by"?: string | null,"status"?: Database["public"]['Enums']["conversation_status"],"assigned_at"?: string | null,"assigned_user_id"?: string | null,"connection_id": string,"contact_id": string,"created_at"?: string,"has_inbound"?: boolean,"id"?: string,"last_message_at"?: string | null,"last_message_preview"?: string,"organization_id": string,"phone_e164": string,"unread_count"?: number,"updated_at"?: string
                   }
-                  Update: {
+                  Update: { "folder_id"?: string | null,
                     "awaiting_reply_since"?: string | null,"last_inbound_at"?: string | null,"last_message_direction"?: Database["public"]['Enums']["message_direction"] | null,"last_message_status"?: Database["public"]['Enums']["message_status"] | null,"last_message_type"?: Database["public"]['Enums']["message_type"] | null,"resolved_at"?: string | null,"resolved_by"?: string | null,"status"?: Database["public"]['Enums']["conversation_status"],"assigned_at"?: string | null,"assigned_user_id"?: string | null,"connection_id"?: string,"contact_id"?: string,"created_at"?: string,"has_inbound"?: boolean,"id"?: string,"last_message_at"?: string | null,"last_message_preview"?: string,"organization_id"?: string,"phone_e164"?: string,"unread_count"?: number,"updated_at"?: string
                   }
                   Relationships: [
@@ -1071,9 +1101,18 @@ isOneToOne: false
 "approve_payment":
 { Args: { "p_note"?: string,"p_report_id": string }; Returns: undefined
                            },
+"cancel_scheduled_message":
+{ Args: { "p_id": string }; Returns: undefined
+                           },
+"schedule_whatsapp_message":
+{ Args: { "p_body": string,"p_cancel_if_reply"?: boolean,"p_conversation_id": string,"p_send_at": string }; Returns: string
+                           },
+"set_conversation_folder":
+{ Args: { "p_conversation_id": string,"p_folder_id"?: string }; Returns: undefined
+                           },
 "inbox_conversations":
-{ Args: { "p_limit"?: number,"p_organization_id": string,"p_search"?: string,"p_view"?: string }; Returns: {
-              "assigned_user_id": string,"awaiting_reply_since": string,"contact_id": string,"contact_name": string,"do_not_contact": boolean,"id": string,"last_message_at": string,"last_message_direction": Database["public"]['Enums']["message_direction"],"last_message_preview": string,"last_message_status": Database["public"]['Enums']["message_status"],"last_message_type": Database["public"]['Enums']["message_type"],"phone_e164": string,"status": Database["public"]['Enums']["conversation_status"],"unread_count": number
+{ Args: { "p_folder_id"?: string,"p_limit"?: number,"p_organization_id": string,"p_search"?: string,"p_tag_id"?: string,"p_view"?: string }; Returns: {
+              "assigned_user_id": string,"awaiting_reply_since": string,"contact_id": string,"contact_name": string,"do_not_contact": boolean,"folder_id": string,"id": string,"last_message_at": string,"last_message_direction": Database["public"]['Enums']["message_direction"],"last_message_preview": string,"last_message_status": Database["public"]['Enums']["message_status"],"last_message_type": Database["public"]['Enums']["message_type"],"pending_matches": number,"phone_e164": string,"status": Database["public"]['Enums']["conversation_status"],"tag_ids": (string)[],"unread_count": number
             }[]
                            },
 "inbox_counts":

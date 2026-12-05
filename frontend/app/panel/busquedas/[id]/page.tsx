@@ -18,6 +18,7 @@ import { STATUS_LABELS, STATUS_TONES } from '@/modules/properties/labels.ts';
 import { moveStageAction, setMatchStatusAction } from '@/modules/searches/actions.ts';
 import { SearchForm } from '@/modules/searches/components.tsx';
 import { budgetLabel, matchReason } from '@/modules/searches/format.ts';
+import { SendMatchButton } from '@/modules/whatsapp/send-match.tsx';
 import { getSearch, getSearchMatches, getStageHistory, getStages } from '@/modules/searches/queries.ts';
 import { PageSkeleton } from '@/components/ui/page-skeleton.tsx';
 
@@ -113,7 +114,10 @@ async function Search({ params }: { params: Promise<{ id: string }> }) {
                           {match.status === 'new' ? <Badge variant="success">Nueva</Badge> : null}
                           {match.status === 'sent' ? <Badge variant="brand">Enviada</Badge> : null}
                           {canWrite ? (
-                            <span className="ml-auto flex gap-1">
+                            <span className="ml-auto flex flex-wrap items-center gap-1">
+                              {match.status !== 'sent' && (property.status === 'available' || property.status === 'reserved') ? (
+                                <SendMatchButton contactId={search.contact_id} propertyId={property.id} contactName={search.contacts?.full_name ?? 'este cliente'} label="Enviar por WhatsApp" />
+                              ) : null}
                               {[
                                 match.status === 'new' ? { value: 'seen', label: 'Marcar vista' } : null,
                                 match.status !== 'sent' ? { value: 'sent', label: 'Marcar enviada' } : null,

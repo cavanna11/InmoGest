@@ -1,6 +1,7 @@
 'use client';
 
-import { ExternalLink, PanelRight, Search, X } from 'lucide-react';
+import { ExternalLink, Loader2, PanelRight, Search, X } from 'lucide-react';
+import { useLinkStatus } from 'next/link';
 import { useRouter } from 'next/navigation';
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button.tsx';
@@ -101,12 +102,17 @@ export function InboxSearch({ base, state }: { base: InboxBase; state: InboxStat
   const router = useRouter();
   const [value, setValue] = useState(state.search);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  // La búsqueda se aplica sobre la URL vigente al vencer la espera, no sobre la del momento de tipear.
+  const latest = useRef(state);
+  useEffect(() => {
+    latest.current = state;
+  }, [state]);
   useEffect(() => () => clearTimeout(timer.current), []);
 
   function search(next: string, delay: number) {
     setValue(next);
     clearTimeout(timer.current);
-    timer.current = setTimeout(() => router.replace(inboxHref(base, state, { search: next.trim() }), { scroll: false }), delay);
+    timer.current = setTimeout(() => router.replace(inboxHref(base, latest.current, { search: next.trim() }), { scroll: false }), delay);
   }
 
   return (
@@ -128,6 +134,12 @@ export function InboxSearch({ base, state }: { base: InboxBase; state: InboxStat
       ) : null}
     </div>
   );
+}
+
+/** Respuesta inmediata al tocar un chat o una vista, mientras llega la pantalla nueva. */
+export function LinkPending() {
+  const { pending } = useLinkStatus();
+  return pending ? <Loader2 role="status" aria-label="Cargando" className="size-4 shrink-0 animate-spin text-primary" /> : null;
 }
 
 /** WhatsApp solo, en una ventana aparte. Si el navegador la bloquea, se abre en la misma pestaña. */

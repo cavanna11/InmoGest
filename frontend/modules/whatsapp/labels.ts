@@ -43,3 +43,35 @@ export function conversationTime(iso: string): string {
 export function propertyMessage(input: { title: string; price: string | null; location: string | null; url: string }): string {
   return [input.title, input.price, input.location, `Fotos y detalles: ${input.url}`].filter(Boolean).join('\n');
 }
+
+/** Saludo de una propiedad que coincide con la búsqueda: usa el nombre solo si parece un nombre. */
+export function matchGreeting(fullName: string): string {
+  const first = fullName.trim().split(/\s+/)[0] ?? '';
+  const name = /^\p{L}{2,}$/u.test(first) ? ` ${first.charAt(0).toUpperCase()}${first.slice(1).toLowerCase()}` : '';
+  return `Hola${name}, tenemos una propiedad que puede servirte:`;
+}
+
+export const TAG_COLORS = {
+  blue: { label: 'Azul', dot: 'bg-blue-500' },
+  green: { label: 'Verde', dot: 'bg-green-600' },
+  orange: { label: 'Naranja', dot: 'bg-orange-500' },
+  red: { label: 'Rojo', dot: 'bg-red-500' },
+  violet: { label: 'Violeta', dot: 'bg-violet-500' },
+  gray: { label: 'Gris', dot: 'bg-gray-500' },
+} as const;
+export type TagColor = keyof typeof TAG_COLORS;
+export const tagDot = (color: string) => (color in TAG_COLORS ? TAG_COLORS[color as TagColor] : TAG_COLORS.gray).dot;
+
+export const SCHEDULED_REASONS: Record<string, string> = {
+  client_replied: 'Se canceló porque el cliente escribió antes.',
+  opt_out: 'Se canceló porque el cliente pidió la baja.',
+  account_not_writable: 'Se canceló porque la cuenta no estaba activa.',
+  connection_unavailable: 'No salió: el número no estaba conectado.',
+};
+
+/** "2026-12-05T09:30" escrito en hora de Argentina (UTC-3, sin horario de verano) → ISO. */
+export function argentinaToIso(local: string): string | null {
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(local)) return null;
+  const date = new Date(`${local}:00-03:00`);
+  return Number.isNaN(date.getTime()) ? null : date.toISOString();
+}

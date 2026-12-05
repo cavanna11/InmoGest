@@ -73,7 +73,7 @@ export async function getPropertyMatches(organizationId: string, propertyId: str
   const supabase = await createClient();
   const { data } = await supabase
     .from('match_results')
-    .select('id, score, over_budget, status, stale, search_id, client_searches!match_results_organization_id_search_id_fkey(id, contacts(full_name))')
+    .select('id, score, over_budget, status, stale, search_id, client_searches!match_results_organization_id_search_id_fkey(id, contact_id, contacts(full_name))')
     .eq('organization_id', organizationId)
     .eq('property_id', propertyId)
     .eq('stale', false)

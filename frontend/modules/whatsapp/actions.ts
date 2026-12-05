@@ -5,15 +5,12 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { done, fail, type FormState } from '@/lib/action.ts';
-import { appOrigin } from '@/lib/request.ts';
 import { createAdminClient } from '@/lib/supabase/admin.ts';
 import { createClient } from '@/lib/supabase/server.ts';
 import { resolveActiveOrganization } from '@/lib/tenant.ts';
 import { generateWebhookSecret, getWhatsAppProvider, webhookUrl } from '@/lib/whatsapp.ts';
-import { priceLabel } from '@/modules/properties/format.ts';
-import { publicImageUrl } from '@/modules/properties/images.ts';
-import { organizationSlug } from '@/modules/properties/queries.ts';
-import { ATTACHMENT_TYPES, propertyMessage } from './labels.ts';
+import { ATTACHMENT_TYPES } from './labels.ts';
+import { queuePropertySend } from './send-property.ts';
 import { asInboxBase, INBOX_BASES } from './views.ts';
 
 // La inmobiliaria sale de la sesión; los permisos los valida la base. El cliente admin se usa solo para
@@ -230,33 +227,7 @@ export async function sendPropertyAction(_prev: FormState, formData: FormData): 
   const contactId = uuid.safeParse(formData.get('contactId'));
   if (!propertyId.success) return fail('No se encontró la propiedad.');
   if (!contactId.success) return fail('Elegí un contacto.', { contactId: 'Elegí un contacto.' });
-
-  const supabase = await createClient();
-  const { data: property } = await supabase
-    .from('properties')
-    .select('title, slug, price, currency, neighborhood, city, property_images(storage_path, position)')
-    .eq('organization_id', organization.id)
-    .eq('id', propertyId.data)
-    .order('position', { referencedTable: 'property_images', ascending: true })
-    .maybeSingle();
-  const slug = await organizationSlug(organization.id);
-  if (!property || !slug) return fail('No se encontró la propiedad.');
-
-  const { data: conversationId, error: startError } = await supabase.rpc('start_whatsapp_conversation', { p_contact_id: contactId.data });
-  if (startError || !conversationId) return fail(startError ? translateDbError(startError).error.message : PROVIDER_ERROR);
-
-  const location = [property.neighborhood, property.city].filter(Boolean).join(', ');
-  const { error } = await supabase.rpc('send_property_whatsapp', {
-    p_conversation_id: conversationId,
-    p_property_id: propertyId.data,
-    p_text: propertyMessage({
-      title: property.title,
-      price: property.price === null ? null : priceLabel(property.price, property.currency),
-      location: location || null,
-      url: `${await appOrigin()}/p/${slug}/${property.slug}`,
-    }),
-    p_photo_urls: property.property_images.slice(0, 3).map((image) => publicImageUrl(image.storage_path)),
-  });
-  if (error) return fail(translateDbError(error).error.message);
-  redirect(`${asInboxBase(formData.get('base'))}?c=${conversationId}`);
+  const result = await queuePropertySend(organization.id, contactId.data, propertyId.data);
+  if ('error' in result) return fail(result.error);
+  redirect(`${asInboxBase(formData.get('base'))}?c=${result.conversationId}`);
 }

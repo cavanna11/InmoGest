@@ -11,9 +11,13 @@ import type { ActiveOrganization } from '@/lib/tenant.ts';
 import { getActiveMembers } from '@/modules/contacts/queries.ts';
 import { getOrganizationDetails } from '@/modules/organization/queries.ts';
 import { InboxLive, OpenConversation } from './components.tsx';
+import { ScheduledList } from './extras.tsx';
 import { ContactPanel } from './contact-panel.tsx';
-import { ChatList, InboxViewChips, InboxViews } from './inbox-lists.tsx';
+import { ChatList, InboxOrganizers, InboxViewChips, InboxViews } from './inbox-lists.tsx';
 import { DetailsToggle, InboxSearch, InboxShell, OpenWindowButton } from './inbox-shell.tsx';
+import { OrganizeMenu } from './organize.tsx';
+import { SuggestionBar } from './suggestions.tsx';
+import { getConversationTeam, getTagsAndFolders } from './team-queries.ts';
 import { getConversation, getInboxCounts, getMessages, hasActiveConnection, listConversations } from './queries.ts';
 import { AssignSelect, ConversationStatusActions, ConversationThread, ReplyBox } from './thread.tsx';
 import { inboxHref, initials, parseInboxParams, type InboxBase } from './views.ts';
@@ -35,15 +39,18 @@ export async function Inbox({
 }) {
   const state = parseInboxParams(searchParams);
   const selected = state.conversationId;
-  const [items, counts, connected, conversation, messages, members, details] = await Promise.all([
-    listConversations(organization.id, state.view, state.search),
+  const [items, counts, connected, conversation, messages, members, details, organizers, team] = await Promise.all([
+    listConversations(organization.id, state),
     getInboxCounts(organization.id),
     hasActiveConnection(organization.id),
     selected ? getConversation(organization.id, selected) : null,
     selected ? getMessages(organization.id, selected) : [],
     getActiveMembers(organization.id),
     getOrganizationDetails(organization.id),
+    getTagsAndFolders(organization.id),
+    selected ? getConversationTeam(organization.id, selected) : null,
   ]);
+  const disconnected = conversation?.whatsapp_connections?.status !== 'connected' || Boolean(conversation?.whatsapp_connections?.removed_at);
   const canReassign = organization.isOwner || Boolean(details?.agents_can_reassign);
   const now = new Date();
   const today = formatDate(now);
@@ -69,7 +76,12 @@ export async function Inbox({
       <InboxShell
         hasConversation={Boolean(conversation)}
         detailsTitle="Ficha del contacto"
-        filters={<InboxViews base={base} state={state} counts={counts} />}
+        filters={
+          <>
+            <InboxViews base={base} state={state} counts={counts} />
+            <InboxOrganizers base={base} state={state} {...organizers} />
+          </>
+        }
         list={
           <>
             <div className="grid gap-2 border-b border-border p-3">
@@ -79,21 +91,22 @@ export async function Inbox({
               </div>
               <InboxSearch base={base} state={state} />
               <InboxViewChips base={base} state={state} counts={counts} />
+              <InboxOrganizers base={base} state={state} {...organizers} compact />
             </div>
-            <ChatList base={base} state={state} items={items} members={members} now={now} />
+            <ChatList base={base} state={state} items={items} members={members} tags={organizers.tags} now={now} />
           </>
         }
         details={
           conversation ? (
             <Suspense key={conversation.id} fallback={<div className="p-4"><PageSkeleton variant="list" /></div>}>
-              <ContactPanel organization={organization} userId={user.id} conversation={conversation} members={members} base={base} />
+              <ContactPanel organization={organization} conversation={conversation} members={members} base={base} />
             </Suspense>
           ) : null
         }
       >
         {conversation ? (
           <section aria-label={`Conversación con ${name}`} className="@container/hilo flex min-h-0 flex-1 flex-col">
-            <OpenConversation conversationId={conversation.id} lastMessageId={messages.at(-1)?.id ?? ''} />
+            <OpenConversation conversationId={conversation.id} lastMessageId={messages.at(-1)?.id ?? ''} needed={conversation.unread_count > 0 || !conversation.assigned_user_id} />
             <header className="flex flex-wrap items-center gap-2 border-b border-border bg-surface px-2 py-2">
               <Button asChild variant="ghost" size="icon" className="size-10 @3xl:hidden">
                 <Link href={inboxHref(base, state, { conversationId: null })} aria-label="Volver a la lista de conversaciones">
@@ -112,6 +125,9 @@ export async function Inbox({
                   {conversation.contacts?.do_not_contact ? <Badge variant="warning">No contactar</Badge> : null}
                 </p>
               </div>
+              {organization.canWrite ? (
+                <OrganizeMenu key={conversation.id} conversationId={conversation.id} {...organizers} tagIds={team?.tagIds ?? []} folderId={conversation.folder_id} isOwner={organization.isOwner} />
+              ) : null}
               {organization.canWrite ? <ConversationStatusActions conversationId={conversation.id} status={conversation.status} /> : null}
               {canReassign && organization.canWrite ? (
                 <AssignSelect key={`${conversation.id}:${conversation.assigned_user_id}`} conversationId={conversation.id} assignedUserId={conversation.assigned_user_id} members={members} />
@@ -123,13 +139,27 @@ export async function Inbox({
               </Button>
               <DetailsToggle />
             </header>
-            <ConversationThread key={conversation.id} messages={messages} members={members} today={today} yesterday={yesterday} />
+            <ConversationThread
+              key={conversation.id}
+              messages={messages}
+              notes={team?.notes ?? []}
+              members={members}
+              today={today}
+              yesterday={yesterday}
+              viewer={{ userId: user.id, isOwner: organization.isOwner, canWrite: organization.canWrite }}
+            />
+            {organization.canWrite && !disconnected && !conversation.contacts?.do_not_contact ? (
+              <Suspense key={`sugerencia-${conversation.id}`} fallback={null}>
+                <SuggestionBar organizationId={organization.id} contactId={conversation.contact_id} contactName={name} />
+              </Suspense>
+            ) : null}
+            <ScheduledList items={team?.scheduled ?? []} canWrite={organization.canWrite} />
             {organization.canWrite ? (
               <ReplyBox
                 key={conversation.id}
                 organizationId={organization.id}
                 conversationId={conversation.id}
-                disabled={conversation.whatsapp_connections?.status !== 'connected' || Boolean(conversation.whatsapp_connections?.removed_at)}
+                disabled={disconnected}
               />
             ) : (
               <p className="border-t border-border bg-surface p-4 text-sm text-muted-foreground">La cuenta está en solo lectura: los mensajes se reciben, pero no se puede responder.</p>

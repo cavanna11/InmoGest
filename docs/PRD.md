@@ -307,6 +307,7 @@ F-33 no bloquea el lanzamiento del MVP. No se desarrollan integraciones particul
 
 ### Bandeja de equipo (F-38 a F-42, aprobado el 04/12/2026, ADR 0014)
 - **Estado de la conversación:** abierta, pendiente (marca manual del agente: «quedó algo por hacer») o resuelta. Un mensaje nuevo del cliente, o una respuesta enviada desde el panel, reabre una conversación resuelta.
+- **Para enviar:** vista y contador de las conversaciones cuyo contacto tiene propiedades que le sirven (búsqueda abierta, propiedad disponible o reservada, sin enviar ni descartar). El envío en un toque deja 5 segundos para deshacer y agrega un saludo con el nombre.
 - **Sin responder:** automático. El último mensaje es del cliente y la conversación no está resuelta. «Mayor tiempo de espera» ordena esas conversaciones por el primer mensaje que quedó sin respuesta. Un mensaje automático no cuenta como respuesta.
 - **Etiquetas y carpetas:** compartidas por el equipo. Una conversación puede tener varias etiquetas y está en una sola carpeta.
 - **Notas internas y datos propios:** solo los ve el equipo. Nunca se envían al cliente ni aparecen en páginas públicas.

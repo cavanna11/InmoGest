@@ -1,9 +1,8 @@
 'use client';
 
 import { formatDate, formatTime } from '@inmogest/shared';
-import { AlertCircle, ArrowDown, Ban, Building2, Check, CheckCircle2, Clock, Clock3, FileText, Loader2, MoreVertical, Paperclip, RotateCcw, SendHorizontal, Smile } from 'lucide-react';
-import { useActionState, useEffect, useId, useRef, useState, useTransition } from 'react';
-import { useFormStatus } from 'react-dom';
+import { AlertCircle, ArrowDown, Ban, Building2, Lock, Check, CheckCircle2, Clock, Clock3, FileText, Loader2, MoreVertical, Paperclip, RotateCcw, SendHorizontal, Smile } from 'lucide-react';
+import { useActionState, useId, useRef, useState, useTransition } from 'react';
 import { toast } from 'sonner';
 import { FormMessage, SubmitButton } from '@/components/form-feedback.tsx';
 import { Attachment, AttachmentContent, AttachmentDescription, AttachmentMedia, AttachmentTitle } from '@/components/ui/attachment.tsx';
@@ -26,6 +25,9 @@ import { Badge } from '@/components/ui/surfaces.tsx';
 import { idle, type FormState } from '@/lib/action.ts';
 import { createClient } from '@/lib/supabase/browser.ts';
 import { cn } from '@/lib/utils.ts';
+import { NoteBubble, ScheduleButton } from './extras.tsx';
+import { addNoteAction } from './team-actions.ts';
+import type { ConversationNote } from './team-queries.ts';
 import { assignConversationAction, sendAttachmentAction, sendMessageAction, sendPropertyAction, setConversationStatusAction } from './actions.ts';
 import { ATTACHMENT_MAX_BYTES, ATTACHMENT_TYPES, MEDIA_BUCKET, MESSAGE_STATUS } from './labels.ts';
 import type { InboxMessage } from './queries.ts';
@@ -43,7 +45,13 @@ function dayLabel(iso: string, today: string, yesterday: string): string {
 }
 
 function MessageMedia({ message }: { message: InboxMessage }) {
-  const href = message.mediaHref;
+  // Cada refresco trae una URL firmada nueva: se conserva la primera para que las fotos no parpadeen y
+  // los audios no se corten. Si vence y falla, se toma la vigente.
+  const [href, setHref] = useState(message.mediaHref);
+  if (href === null && message.mediaHref !== null) setHref(message.mediaHref);
+  const renew = () => {
+    if (message.mediaHref !== href) setHref(message.mediaHref);
+  };
   if (!href) {
     if (message.media_status === 'pending') return <p className="text-sm italic opacity-80">Descargando adjunto…</p>;
     if (message.media_status === 'failed') return <p className="text-sm italic opacity-80">El adjunto no está disponible. Miralo en el teléfono.</p>;
@@ -53,14 +61,14 @@ function MessageMedia({ message }: { message: InboxMessage }) {
     return (
       <a href={href} target="_blank" rel="noreferrer" aria-label="Abrir la foto en otra pestaña">
         {/* eslint-disable-next-line @next/next/no-img-element -- URL firmada de corta duración, no optimizable */}
-        <img src={href} alt={message.media_name ?? 'Foto recibida por WhatsApp'} className="max-h-72 rounded-md object-contain" loading="lazy" />
+        <img src={href} onError={renew} alt={message.media_name ?? 'Foto recibida por WhatsApp'} className="max-h-72 rounded-md object-contain" loading="lazy" />
       </a>
     );
   }
-  if (message.type === 'audio') return <audio controls preload="none" src={href} className="max-w-full" aria-label="Audio" />;
-  if (message.type === 'video') return <video controls preload="none" src={href} className="max-h-72 max-w-full rounded-md" aria-label="Video" />;
+  if (message.type === 'audio') return <audio controls preload="none" src={href} onError={renew} className="max-w-full" aria-label="Audio" />;
+  if (message.type === 'video') return <video controls preload="none" src={href} onError={renew} className="max-h-72 max-w-full rounded-md" aria-label="Video" />;
   return (
-    <a href={href} target="_blank" rel="noreferrer" className="block">
+    <a href={message.mediaHref ?? href} target="_blank" rel="noreferrer" className="block">
       <Attachment state="done" size="sm">
         <AttachmentMedia variant="icon">
           <FileText aria-hidden="true" />
@@ -119,25 +127,60 @@ function ChatBubble({ message, author, first }: { message: InboxMessage; author:
 }
 
 /** Hilo de la conversación: se abre en lo último y sigue los mensajes nuevos (shadcn MessageScroller). */
-export function ConversationThread({ messages, members, today, yesterday }: { messages: InboxMessage[]; members: Member[]; today: string; yesterday: string }) {
-  // Separador de día delante del primer mensaje de cada día.
-  const days = messages.map((message) => dayLabel(message.sent_at ?? message.created_at, today, yesterday));
+export function ConversationThread({
+  messages,
+  notes,
+  members,
+  today,
+  yesterday,
+  viewer,
+}: {
+  messages: InboxMessage[];
+  notes: ConversationNote[];
+  members: Member[];
+  today: string;
+  yesterday: string;
+  viewer: { userId: string; isOwner: boolean; canWrite: boolean };
+}) {
+  // Mensajes y notas en una sola línea de tiempo.
+  const entries = [
+    ...messages.map((message) => ({ id: message.id, at: message.sent_at ?? message.created_at, message, note: null })),
+    ...notes.map((note) => ({ id: note.id, at: note.created_at, message: null, note })),
+  ].sort((a, b) => new Date(a.at).getTime() - new Date(b.at).getTime());
+  // Separador de día delante de lo primero de cada día.
+  const days = entries.map((entry) => dayLabel(entry.at, today, yesterday));
   return (
     <MessageScrollerProvider autoScroll defaultScrollPosition="end">
       <MessageScroller className="chat-pattern min-h-0 flex-1">
         <MessageScrollerViewport id="mensajes" suppressHydrationWarning role="log" aria-label="Mensajes" tabIndex={0} className="px-3 @3xl:px-6">
           <MessageScrollerContent className="gap-0 py-3">
-            {messages.length === 0 ? (
+            {entries.length === 0 ? (
               <MessageScrollerItem messageId="vacio">
                 <Marker variant="separator">
                   <MarkerContent>Todavía no hay mensajes en esta conversación.</MarkerContent>
                 </Marker>
               </MessageScrollerItem>
             ) : null}
-            {messages.map((message, index) => {
+            {entries.map((entry, index) => {
               const day = days[index] ?? '';
               const newDay = index === 0 || day !== days[index - 1];
-              const previous = messages[index - 1];
+              const separator = newDay ? (
+                <div className="flex justify-center py-2">
+                  <span className="rounded-md bg-surface px-3 py-1 text-xs font-medium text-muted-foreground shadow-xs">{day}</span>
+                </div>
+              ) : null;
+              if (entry.note) {
+                const note = entry.note;
+                const writer = members.find((member) => member.userId === note.author_id)?.name ?? 'Ex integrante';
+                return (
+                  <MessageScrollerItem key={entry.id} messageId={entry.id}>
+                    {separator}
+                    <NoteBubble note={note} author={writer} time={formatTime(note.created_at)} canDelete={viewer.canWrite && (viewer.isOwner || note.author_id === viewer.userId)} />
+                  </MessageScrollerItem>
+                );
+              }
+              const message = entry.message;
+              const previous = entries[index - 1]?.message;
               const outbound = message.direction === 'outbound';
               const author = message.author_user_id
                 ? (members.find((member) => member.userId === message.author_user_id)?.name ?? 'Ex integrante')
@@ -147,12 +190,8 @@ export function ConversationThread({ messages, members, today, yesterday }: { me
               // La cola de la burbuja y el autor van en el primer mensaje de cada tanda.
               const first = newDay || !previous || previous.direction !== message.direction || previous.author_user_id !== message.author_user_id;
               return (
-                <MessageScrollerItem key={message.id} messageId={message.id} scrollAnchor={outbound}>
-                  {newDay ? (
-                    <div className="flex justify-center py-2">
-                      <span className="rounded-md bg-surface px-3 py-1 text-xs font-medium text-muted-foreground shadow-xs">{day}</span>
-                    </div>
-                  ) : null}
+                <MessageScrollerItem key={entry.id} messageId={entry.id} scrollAnchor={outbound}>
+                  {separator}
                   <ChatBubble message={message} author={author} first={first} />
                 </MessageScrollerItem>
               );
@@ -192,46 +231,66 @@ function EmojiPicker({ onPick, disabled }: { onPick: (emoji: string) => void; di
   );
 }
 
-function SendButton() {
-  const { pending } = useFormStatus();
-  return (
-    <Button type="submit" size="icon" className="size-10 shrink-0 rounded-full" disabled={pending} aria-label={pending ? 'Enviando' : 'Enviar'} title="Enviar">
-      {pending ? <Loader2 aria-hidden="true" className="animate-spin" /> : <SendHorizontal aria-hidden="true" />}
-    </Button>
-  );
-}
-
-/** Cuadro para responder: Enter envía, Mayús+Enter baja de línea; el clip adjunta fotos o archivos. */
+/**
+ * Cuadro de abajo: responder al cliente o dejar una nota interna. Enter envía, Mayús+Enter baja de
+ * línea. El texto se limpia al instante (no se manda dos veces) y vuelve si el envío falla.
+ */
 export function ReplyBox({ organizationId, conversationId, disabled }: { organizationId: string; conversationId: string; disabled: boolean }) {
-  const [state, action] = useActionState(sendMessageAction, idle);
-  const [uploadState, setUploadState] = useState<FormState>(idle);
+  const [mode, setMode] = useState<'reply' | 'note'>('reply');
+  const [error, setError] = useState<FormState>(idle);
   const [uploading, setUploading] = useState(false);
-  const formRef = useRef<HTMLFormElement>(null);
+  const [sending, startTransition] = useTransition();
   const fileRef = useRef<HTMLInputElement>(null);
   const bodyRef = useRef<HTMLTextAreaElement>(null);
+  // Sin número conectado no se responde, pero las notas siguen andando.
+  const note = mode === 'note' || disabled;
 
-  // Al enviar bien se limpia el texto; si falla, se conserva para no perderlo.
-  useEffect(() => {
-    if (state.status === 'success') formRef.current?.reset();
-  }, [state]);
+  function clear() {
+    if (bodyRef.current) bodyRef.current.value = '';
+  }
+
+  function submit() {
+    const text = bodyRef.current?.value.trim() ?? '';
+    if (!text) return;
+    clear();
+    setError(idle);
+    startTransition(async () => {
+      let result: FormState;
+      try {
+        if (note) result = await addNoteAction(conversationId, text);
+        else {
+          const data = new FormData();
+          data.set('conversationId', conversationId);
+          data.set('body', text);
+          result = await sendMessageAction(idle, data);
+        }
+      } catch {
+        result = { status: 'error', message: 'No se pudo enviar. Revisá la conexión y probá de nuevo.' };
+      }
+      if (result.status === 'error') {
+        setError(result);
+        if (bodyRef.current && !bodyRef.current.value) bodyRef.current.value = text;
+      }
+    });
+  }
 
   async function attach(file: File | undefined) {
     if (!file) return;
     const attachment = ATTACHMENT_TYPES[file.type];
     if (!attachment || file.size > ATTACHMENT_MAX_BYTES) {
-      setUploadState({ status: 'error', message: `“${file.name}”: se pueden enviar fotos, audios, videos MP4, PDF, Word y Excel de hasta 16 MB.` });
+      setError({ status: 'error', message: `“${file.name}”: se pueden enviar fotos, audios, videos MP4, PDF, Word y Excel de hasta 16 MB.` });
       return;
     }
     setUploading(true);
-    setUploadState(idle);
+    setError(idle);
     const path = `${organizationId}/outbound/${crypto.randomUUID()}.${attachment.extension}`;
-    const { error } = await createClient().storage.from(MEDIA_BUCKET).upload(path, file, { contentType: file.type, upsert: false });
-    if (error) {
-      setUploadState({ status: 'error', message: `No pudimos subir “${file.name}”. Revisá la conexión y probá de nuevo.` });
+    const upload = await createClient().storage.from(MEDIA_BUCKET).upload(path, file, { contentType: file.type, upsert: false });
+    if (upload.error) {
+      setError({ status: 'error', message: `No pudimos subir “${file.name}”. Revisá la conexión y probá de nuevo.` });
     } else {
       const result = await sendAttachmentAction({ conversationId, path, mime: file.type, name: file.name, caption: bodyRef.current?.value ?? '' });
-      setUploadState(result);
-      if (result.status === 'success') formRef.current?.reset();
+      setError(result);
+      if (result.status === 'success') clear();
     }
     setUploading(false);
     if (fileRef.current) fileRef.current.value = '';
@@ -244,57 +303,70 @@ export function ReplyBox({ organizationId, conversationId, disabled }: { organiz
     field.focus();
   }
 
-  if (disabled) {
-    return <p className="border-t border-border bg-surface p-4 text-sm text-muted-foreground">El número de esta conversación no está conectado: no se puede responder hasta reconectarlo.</p>;
-  }
+  const tab = (value: 'reply' | 'note', label: string) => {
+    const selected = (note ? 'note' : 'reply') === value;
+    return (
+      <button
+        type="button"
+        aria-pressed={selected}
+        disabled={disabled && value === 'reply'}
+        onClick={() => setMode(value)}
+        className={cn(
+          'flex h-8 items-center gap-1.5 rounded-full px-3 text-xs font-semibold disabled:opacity-50',
+          selected ? (value === 'note' ? 'bg-highlight text-highlight-foreground' : 'bg-primary-soft text-primary-soft-foreground') : 'text-muted-foreground hover:bg-muted',
+        )}
+      >
+        {value === 'note' ? <Lock aria-hidden="true" className="size-3.5" /> : null}
+        {label}
+      </button>
+    );
+  };
 
   return (
-    <div className="grid gap-2 border-t border-border bg-surface p-2">
-      {state.status === 'error' ? <FormMessage state={state} /> : null}
-      {uploadState.status === 'error' ? <FormMessage state={uploadState} /> : null}
-      <form ref={formRef} action={action} className="flex items-end gap-1">
-        <input type="hidden" name="conversationId" value={conversationId} />
-        <input
-          ref={fileRef}
-          type="file"
-          className="hidden"
-          tabIndex={-1}
-          aria-hidden="true"
-          accept={Object.keys(ATTACHMENT_TYPES).join(',')}
-          disabled={uploading}
-          onChange={(event) => attach(event.currentTarget.files?.[0])}
-        />
+    <div className={cn('grid gap-2 border-t border-border p-2', note ? 'bg-highlight-soft' : 'bg-surface')}>
+      <div className="flex flex-wrap items-center gap-1">
+        {tab('reply', 'Responder')}
+        {tab('note', 'Nota interna')}
+        {note ? <span className="text-xs text-highlight-soft-foreground">Solo la ve tu equipo.</span> : null}
+      </div>
+      {disabled ? <p className="text-xs">El número de esta conversación no está conectado: no se puede responder hasta reconectarlo.</p> : null}
+      {error.status === 'error' ? <FormMessage state={error} /> : null}
+      <form
+        className="flex items-end gap-1"
+        onSubmit={(event) => {
+          event.preventDefault();
+          submit();
+        }}
+      >
+        <input ref={fileRef} type="file" className="hidden" tabIndex={-1} aria-hidden="true" accept={Object.keys(ATTACHMENT_TYPES).join(',')} disabled={uploading} onChange={(event) => attach(event.currentTarget.files?.[0])} />
         <EmojiPicker onPick={insert} />
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          className="size-10 shrink-0 rounded-full"
-          disabled={uploading}
-          onClick={() => fileRef.current?.click()}
-          aria-label={uploading ? 'Subiendo archivo' : 'Adjuntar foto o archivo'}
-          title="Adjuntar"
-        >
-          {uploading ? <Loader2 aria-hidden="true" className="animate-spin" /> : <Paperclip aria-hidden="true" />}
-        </Button>
+        {note ? null : (
+          <>
+            <Button type="button" variant="ghost" size="icon" className="size-10 shrink-0 rounded-full" disabled={uploading} onClick={() => fileRef.current?.click()} aria-label={uploading ? 'Subiendo archivo' : 'Adjuntar foto o archivo'} title="Adjuntar">
+              {uploading ? <Loader2 aria-hidden="true" className="animate-spin" /> : <Paperclip aria-hidden="true" />}
+            </Button>
+            <ScheduleButton conversationId={conversationId} getDraft={() => bodyRef.current?.value ?? ''} onScheduled={clear} />
+          </>
+        )}
         <textarea
           ref={bodyRef}
           id="body"
-          name="body"
           rows={1}
           maxLength={4000}
-          aria-label="Mensaje"
+          aria-label={note ? 'Nota interna' : 'Mensaje'}
           title="Enter envía · Mayús + Enter para otra línea"
-          placeholder="Escribí un mensaje"
+          placeholder={note ? 'Escribí una nota para el equipo' : 'Escribí un mensaje'}
           className="field-sizing-content max-h-40 min-h-10 w-full min-w-0 flex-1 resize-none rounded-2xl border border-input bg-surface px-4 py-2 text-base outline-none focus-visible:ring-2 focus-visible:ring-ring md:text-sm"
           onKeyDown={(event) => {
             if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
               event.preventDefault();
-              formRef.current?.requestSubmit();
+              submit();
             }
           }}
         />
-        <SendButton />
+        <Button type="submit" size="icon" className="size-10 shrink-0 rounded-full" aria-label={note ? 'Guardar nota' : 'Enviar'} title={note ? 'Guardar nota' : 'Enviar'}>
+          {sending ? <Loader2 aria-hidden="true" className="animate-spin" /> : <SendHorizontal aria-hidden="true" />}
+        </Button>
       </form>
     </div>
   );
