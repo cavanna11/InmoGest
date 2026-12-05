@@ -47,7 +47,7 @@ export async function getSearch(organizationId: string, searchId: string) {
   const supabase = await createClient();
   const { data } = await supabase
     .from('client_searches')
-    .select('*, contacts(id, full_name), client_search_locations(name)')
+    .select('*, contacts(id, full_name, do_not_contact, contact_phones(phone_e164)), client_search_locations(name)')
     .eq('organization_id', organizationId)
     .eq('id', searchId)
     .maybeSingle();
@@ -59,7 +59,7 @@ export async function getSearchMatches(organizationId: string, searchId: string)
   const { data } = await supabase
     .from('match_results')
     .select(
-      'id, score, desired_met, desired_total, missing_features, over_budget, exchange_rate, status, stale, created_at, properties!match_results_organization_id_property_id_fkey(id, code, title, price, currency, status, neighborhood, city, slug, property_images(storage_path, position))',
+      'id, score, desired_met, desired_total, missing_features, over_budget, exchange_rate, status, stale, created_at, properties!match_results_organization_id_property_id_fkey(id, code, title, price, currency, status, property_type, rooms, bedrooms, neighborhood, city, slug, property_images(storage_path, position))',
     )
     .eq('organization_id', organizationId)
     .eq('search_id', searchId)

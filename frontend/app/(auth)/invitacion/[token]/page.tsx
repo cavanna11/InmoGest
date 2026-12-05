@@ -33,7 +33,7 @@ export default function InvitationPage({ params }: PageProps<'/invitacion/[token
 
 async function Invitation({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
-  if (!readPublicEnv()) return <CardTitle>La invitación no está disponible</CardTitle>;
+  if (!readPublicEnv()) return <CardTitle as="h1">La invitación no está disponible</CardTitle>;
 
   const supabase = await createClient();
   const { data } = await supabase.rpc('invitation_preview', { p_token: token });
@@ -41,7 +41,7 @@ async function Invitation({ params }: { params: Promise<{ token: string }> }) {
   if (!invitation) {
     return (
       <>
-        <CardTitle>Enlace no válido</CardTitle>
+        <CardTitle as="h1">Enlace no válido</CardTitle>
         <CardDescription>Revisá que el enlace esté completo o pedile a la inmobiliaria uno nuevo.</CardDescription>
       </>
     );
@@ -49,7 +49,7 @@ async function Invitation({ params }: { params: Promise<{ token: string }> }) {
   if (invitation.status !== 'pending') {
     return (
       <>
-        <CardTitle>Invitación no disponible</CardTitle>
+        <CardTitle as="h1">Invitación no disponible</CardTitle>
         <CardDescription>{UNAVAILABLE[invitation.status] ?? UNAVAILABLE.expired}</CardDescription>
       </>
     );
@@ -61,7 +61,7 @@ async function Invitation({ params }: { params: Promise<{ token: string }> }) {
   return (
     <div className="grid gap-6">
       <div>
-        <CardTitle>Te invitaron a {invitation.organization_name}</CardTitle>
+        <CardTitle as="h1">Te invitaron a {invitation.organization_name}</CardTitle>
         <CardDescription>
           Vas a sumarte como {role.toLowerCase()} con el email {invitation.email}.
         </CardDescription>

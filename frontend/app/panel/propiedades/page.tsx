@@ -1,4 +1,4 @@
-import { Building2, Plus } from 'lucide-react';
+import { Bath, BedDouble, Building2, LayoutGrid, Plus, Ruler } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Suspense } from 'react';
@@ -11,7 +11,7 @@ import { Badge } from '@/components/ui/surfaces.tsx';
 import { appOrigin } from '@/lib/request.ts';
 import { requireActiveOrganization } from '@/lib/tenant.ts';
 import { getMercadoLibreConnection } from '@/modules/integrations/queries.ts';
-import { priceLabel } from '@/modules/properties/format.ts';
+import { areaLabel, priceLabel } from '@/modules/properties/format.ts';
 import { publicImageUrl } from '@/modules/properties/images.ts';
 import { OPERATION_LABELS, STATUS_LABELS, STATUS_TONES, TYPE_LABELS } from '@/modules/properties/labels.ts';
 import { PropertyListControls, type PropertyListParams } from '@/modules/properties/list-controls.tsx';
@@ -134,9 +134,15 @@ async function Properties({ searchParams }: { searchParams: Promise<Record<strin
             {properties.map((property, index) => {
               const cover = property.property_images[0]?.storage_path;
               const location = [property.neighborhood, property.city].filter(Boolean).join(', ');
+              const specs = [
+                property.rooms ? { icon: LayoutGrid, text: `${property.rooms} amb.` } : null,
+                property.bedrooms ? { icon: BedDouble, text: `${property.bedrooms} dorm.` } : null,
+                property.bathrooms ? { icon: Bath, text: property.bathrooms === 1 ? '1 baño' : `${property.bathrooms} baños` } : null,
+                property.covered_area_m2 ? { icon: Ruler, text: areaLabel(property.covered_area_m2) } : null,
+              ].filter((spec) => spec !== null);
               return (
-                <li key={property.id} className="group relative flex flex-col overflow-hidden rounded-lg border border-border bg-surface transition-colors hover:border-primary/60 has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-ring">
-                  <div className="relative aspect-[4/3] bg-primary-soft">
+                <li key={property.id} className="group relative flex flex-col overflow-hidden rounded-xl border border-border bg-surface shadow-(--shadow-card) transition-shadow hover:shadow-(--shadow-raised) has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-ring">
+                  <div className="relative aspect-[4/3] overflow-hidden bg-primary-soft">
                     {cover ? (
                       // eslint-disable-next-line @next/next/no-img-element -- fotos de Storage, sin optimizador configurado
                       <img
@@ -144,38 +150,46 @@ async function Properties({ searchParams }: { searchParams: Promise<Record<strin
                         alt=""
                         width={400}
                         height={300}
-                        className="size-full object-cover"
+                        className="size-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
                         loading={index < 3 ? 'eager' : 'lazy'}
                       />
                     ) : (
-                      <span className="flex size-full items-center justify-center text-primary-soft-foreground">
-                        <Building2 aria-hidden="true" className="size-10 opacity-60" />
+                      <span className="flex size-full flex-col items-center justify-center gap-2 text-primary-soft-foreground">
+                        <Building2 aria-hidden="true" className="size-9 opacity-60" />
+                        <span className="text-xs font-medium">Sin fotos</span>
                       </span>
                     )}
-                    <span className="absolute top-2 left-2">
-                      <Badge variant={STATUS_TONES[property.status]} className="shadow-sm">
-                        {STATUS_LABELS[property.status]}
-                      </Badge>
+                    <span className="absolute top-2.5 left-2.5 rounded-full bg-surface shadow-(--shadow-card)">
+                      <Badge variant={STATUS_TONES[property.status]}>{STATUS_LABELS[property.status]}</Badge>
                     </span>
                   </div>
-                  <div className="grid flex-1 content-start gap-1.5 p-4 pr-14">
-                    <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
-                      <PropertyCode code={property.code} />
+                  <div className="grid flex-1 grid-cols-1 content-start gap-1.5 p-4">
+                    <p className="text-xs font-medium text-muted-foreground">
                       {OPERATION_LABELS[property.operation]} · {TYPE_LABELS[property.property_type]}
                     </p>
-                    <h2 className="font-semibold text-pretty">
+                    <p className="text-xl font-bold tracking-tight tabular-nums">{priceLabel(property.price, property.currency)}</p>
+                    <h2 className="leading-snug font-semibold text-pretty">
                       {/* El enlace cubre toda la tarjeta; el menú de acciones queda por encima. */}
                       <Link href={`/panel/propiedades/${property.id}`} className="outline-none after:absolute after:inset-0 group-hover:text-primary">
                         {property.title}
                       </Link>
                     </h2>
-                    <p className="text-sm text-muted-foreground">
-                      {location || 'Sin ubicación'}
-                      {property.rooms ? ` · ${property.rooms} amb.` : ''}
-                    </p>
-                    <p className="mt-1 text-lg font-bold text-primary tabular-nums">{priceLabel(property.price, property.currency)}</p>
+                    <p className="truncate text-sm text-muted-foreground">{location || 'Sin ubicación'}</p>
+                    {specs.length > 0 ? (
+                      <ul className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
+                        {specs.map(({ icon: Icon, text }) => (
+                          <li key={text} className="flex items-center gap-1">
+                            <Icon aria-hidden="true" className="size-3.5" />
+                            {text}
+                          </li>
+                        ))}
+                      </ul>
+                    ) : null}
                   </div>
-                  <div className="absolute right-3 bottom-3 z-10">
+                  <div className="flex min-h-14 items-center border-t border-border px-4 py-2 pr-14">
+                    <PropertyCode code={property.code} />
+                  </div>
+                  <div className="absolute right-3 bottom-2.5 z-10">
                     <PropertyActions
                       id={property.id}
                       title={property.title}

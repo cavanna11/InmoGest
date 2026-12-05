@@ -1,10 +1,10 @@
 import { NextResponse, type NextRequest } from 'next/server';
+import { fetchAll, FetchAllError } from '@/lib/fetch-all.ts';
 import { createClient } from '@/lib/supabase/server.ts';
 import { resolveActiveOrganization } from '@/lib/tenant.ts';
 import { toCsv } from '@/modules/import/csv.ts';
 import { FEATURES, isFeature, OPERATION_LABELS, STATUS_LABELS, TYPE_LABELS } from '@/modules/properties/labels.ts';
 
-const MAX_ROWS = 10_000;
 
 // Exportación CSV (F-25): solo el dueño; la inmobiliaria sale de la sesión y RLS aísla en la base.
 export async function GET(request: NextRequest) {
@@ -14,17 +14,19 @@ export async function GET(request: NextRequest) {
   const supabase = await createClient();
   let rows: Array<Array<string | number | null>>;
 
+  try {
   if (kind === 'contactos') {
-    const { data } = await supabase
+    const data = await fetchAll((from, to) => supabase
       .from('contacts')
       .select('full_name, is_prospect, is_owner, do_not_contact, notes, source, created_at, contact_phones(phone_e164), contact_emails(email)')
       .eq('organization_id', active.id)
       .is('merged_into_id', null)
       .order('full_name')
-      .limit(MAX_ROWS);
+      .order('id')
+      .range(from, to));
     rows = [
       ['nombre', 'telefonos', 'emails', 'tipo', 'no_contactar', 'notas', 'origen', 'creado'],
-      ...(data ?? []).map((contact) => [
+      ...data.map((contact) => [
         contact.full_name,
         contact.contact_phones.map((phone) => phone.phone_e164).join(' | '),
         contact.contact_emails.map((email) => email.email).join(' | '),
@@ -36,16 +38,17 @@ export async function GET(request: NextRequest) {
       ]),
     ];
   } else {
-    const { data } = await supabase
+    const data = await fetchAll((from, to) => supabase
       .from('properties')
       .select('code, title, operation, property_type, status, price, currency, expenses, province, city, neighborhood, address, rooms, bedrooms, bathrooms, covered_area_m2, total_area_m2, features, description')
       .eq('organization_id', active.id)
       .is('merged_into_id', null)
       .order('seq')
-      .limit(MAX_ROWS);
+      .order('id')
+      .range(from, to));
     rows = [
       ['codigo', 'titulo', 'operacion', 'tipo', 'estado', 'precio', 'moneda', 'expensas', 'provincia', 'localidad', 'barrio', 'direccion', 'ambientes', 'dormitorios', 'banos', 'sup_cubierta', 'sup_total', 'caracteristicas', 'descripcion'],
-      ...(data ?? []).map((property) => [
+      ...data.map((property) => [
         property.code,
         property.title,
         OPERATION_LABELS[property.operation],
@@ -67,6 +70,11 @@ export async function GET(request: NextRequest) {
         property.description,
       ]),
     ];
+  }
+  } catch (error) {
+    if (!(error instanceof FetchAllError)) throw error;
+    console.error('Exportación incompleta', error.message);
+    return new NextResponse('No pudimos preparar el archivo completo. Probá de nuevo en un momento.', { status: 503 });
   }
 
   return new NextResponse(toCsv(rows), {

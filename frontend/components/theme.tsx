@@ -2,6 +2,8 @@
 
 import { Monitor, Moon, Sun } from 'lucide-react';
 import { useSyncExternalStore } from 'react';
+import { Button } from '@/components/ui/button.tsx';
+import { THEME_COLORS } from '@/lib/theme-colors.ts';
 import { cn } from '@/lib/utils.ts';
 
 // Modo de color: claro por defecto, oscuro o el del sistema. La elección vive en localStorage
@@ -15,7 +17,7 @@ const EVENT = 'inmopanel-theme-change';
  * Script que corre antes de pintar (va en el <head>): evita el parpadeo del tema claro al cargar en
  * oscuro y sigue los cambios del sistema cuando la elección es "system".
  */
-export const themeScript = `(function(){try{var k='${STORAGE_KEY}',m=window.matchMedia('(prefers-color-scheme: dark)');function a(){var c=localStorage.getItem(k);var d=c==='dark'||(c==='system'&&m.matches);document.documentElement.dataset.theme=d?'dark':'light';}a();m.addEventListener('change',a);window.addEventListener('${EVENT}',a);window.addEventListener('storage',a);}catch(e){}})();`;
+export const themeScript = `(function(){try{var k='${STORAGE_KEY}',m=window.matchMedia('(prefers-color-scheme: dark)');function a(){var c=localStorage.getItem(k);var d=c==='dark'||(c==='system'&&m.matches);document.documentElement.dataset.theme=d?'dark':'light';var t=document.querySelector('meta[name="theme-color"]');if(t)t.setAttribute('content',d?'${THEME_COLORS.dark}':'${THEME_COLORS.light}');}a();document.addEventListener('DOMContentLoaded',a);m.addEventListener('change',a);window.addEventListener('${EVENT}',a);window.addEventListener('storage',a);}catch(e){}})();`;
 
 function readChoice(): ThemeChoice {
   try {
@@ -69,6 +71,17 @@ const OPTIONS = [
   { value: 'system', label: 'Según el sistema', Icon: Monitor },
 ] as const;
 
+/** Un solo botón claro/oscuro, para las barras donde no entra el selector de tres opciones. */
+export function ThemeButton({ className }: { className?: string }) {
+  const resolved = useResolvedTheme();
+  const label = resolved === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro';
+  return (
+    <Button type="button" variant="ghost" size="icon" className={cn('size-9', className)} aria-label={label} title={label} onClick={() => choose(resolved === 'dark' ? 'light' : 'dark')}>
+      {resolved === 'dark' ? <Sun aria-hidden="true" /> : <Moon aria-hidden="true" />}
+    </Button>
+  );
+}
+
 export function ThemeToggle({ className }: { className?: string }) {
   // En el servidor no hay elección guardada: se muestra "claro" hasta hidratar.
   const current = useSyncExternalStore(subscribe, readChoice, () => 'light' as ThemeChoice);
@@ -79,6 +92,7 @@ export function ThemeToggle({ className }: { className?: string }) {
           key={value}
           type="button"
           role="radio"
+          data-touch
           aria-checked={current === value}
           aria-label={label}
           title={label}

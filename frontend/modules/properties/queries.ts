@@ -1,4 +1,5 @@
 import 'server-only';
+import { likeTerm } from '@/lib/like.ts';
 import { createClient } from '@/lib/supabase/server.ts';
 import type { PropertyOperation, PropertyStatus, PropertyType } from './labels.ts';
 
@@ -24,16 +25,12 @@ export const PROPERTY_SORTS = {
   codigo: 'Más nuevas primero',
 } as const;
 
-function likeTerm(value: string): string {
-  return `%${value.replace(/[\\%_]/g, (char) => `\\${char}`)}%`;
-}
-
 export async function listProperties(organizationId: string, userId: string, filters: PropertyFilters) {
   const supabase = await createClient();
   let query = supabase
     .from('properties')
     .select(
-      'id, code, slug, title, operation, property_type, status, price, currency, city, neighborhood, rooms, assigned_user_id, updated_at, property_images(storage_path, position)',
+      'id, code, slug, title, operation, property_type, status, price, currency, city, neighborhood, rooms, bedrooms, bathrooms, covered_area_m2, assigned_user_id, updated_at, property_images(storage_path, position)',
       { count: 'exact' },
     )
     .eq('organization_id', organizationId)

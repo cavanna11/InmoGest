@@ -1,5 +1,6 @@
 import 'server-only';
 import { fromLocal, toLocalParts } from '@inmogest/shared';
+import { fetchAll } from '@/lib/fetch-all.ts';
 import { createClient } from '@/lib/supabase/server.ts';
 
 // Lecturas de la pantalla "Hoy": solo lectura, filtradas por la inmobiliaria activa (RLS aísla además
@@ -120,18 +121,87 @@ export async function getContactsToFollowUp(organizationId: string, now: Date, l
 /** Propiedades disponibles que todavía no tienen publicación en Mercado Libre. */
 export async function getUnpublishedProperties(organizationId: string) {
   const supabase = await createClient();
-  const [{ data: properties }, { data: listed }] = await Promise.all([
-    supabase
-      .from('properties')
-      .select('id, code, title, neighborhood, city')
-      .eq('organization_id', organizationId)
-      .eq('status', 'available')
-      .is('merged_into_id', null)
-      .order('updated_at', { ascending: false })
-      .limit(200),
-    supabase.from('property_listings').select('property_id').eq('organization_id', organizationId).eq('channel', 'mercadolibre').not('url', 'is', null),
-  ]);
-  const published = new Set((listed ?? []).map((row) => row.property_id));
-  const pending = (properties ?? []).filter((property) => !published.has(property.id));
-  return { items: pending.slice(0, LIST_LIMIT), total: pending.length };
+  try {
+    const [properties, listed] = await Promise.all([
+      fetchAll((from, to) =>
+        supabase
+          .from('properties')
+          .select('id, code, title, neighborhood, city')
+          .eq('organization_id', organizationId)
+          .eq('status', 'available')
+          .is('merged_into_id', null)
+          .order('updated_at', { ascending: false })
+          .order('id')
+          .range(from, to),
+      ),
+      fetchAll((from, to) =>
+        supabase
+          .from('property_listings')
+          .select('property_id')
+          .eq('organization_id', organizationId)
+          .eq('channel', 'mercadolibre')
+          .not('url', 'is', null)
+          .order('property_id')
+          .range(from, to),
+      ),
+    ]);
+    const published = new Set(listed.map((row) => row.property_id));
+    const pending = properties.filter((property) => !published.has(property.id));
+    return { items: pending.slice(0, LIST_LIMIT), total: pending.length };
+  } catch (error) {
+    // Igual que el resto de "Hoy": un error deja el bloque vacío y queda en el log del servidor.
+    console.error('Hoy: no se pudieron leer las propiedades sin publicar', error instanceof Error ? error.message : 'error');
+    return { items: [], total: 0 };
+  }
 }
+
+const NEW_DAYS = 7;
+
+/** Números de la cartera para la cabecera de "Hoy": solo conteos, sin traer filas. */
+export async function getPortfolioPulse(organizationId: string, now: Date) {
+  const supabase = await createClient();
+  const since = new Date(now.getTime() - NEW_DAYS * 86_400_000).toISOString();
+  const head = { count: 'exact', head: true } as const;
+  const [properties, contacts, opportunities, matches] = await Promise.all([
+    supabase.from('properties').select('id', head).eq('organization_id', organizationId).eq('status', 'available').is('merged_into_id', null),
+    supabase.from('contacts').select('id', head).eq('organization_id', organizationId).is('merged_into_id', null).gte('created_at', since),
+    supabase.from('client_searches').select('id, pipeline_stages!inner(kind)', head).eq('organization_id', organizationId).eq('pipeline_stages.kind', 'open'),
+    supabase.from('match_results').select('id', head).eq('organization_id', organizationId).eq('status', 'new').eq('stale', false),
+  ]);
+  return {
+    availableProperties: properties.count ?? 0,
+    newContacts: contacts.count ?? 0,
+    openOpportunities: opportunities.count ?? 0,
+    newMatches: matches.count ?? 0,
+    newDays: NEW_DAYS,
+  };
+}
+
+/** Coincidencias nuevas más recientes, con la propiedad y el cliente. */
+export async function getRecentMatches(organizationId: string) {
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from('match_results')
+    .select(
+      'id, score, desired_met, desired_total, missing_features, exchange_rate, over_budget, search_id, properties!match_results_organization_id_property_id_fkey(code, title), client_searches!match_results_organization_id_search_id_fkey(contacts(full_name))',
+    )
+    .eq('organization_id', organizationId)
+    .eq('status', 'new')
+    .eq('stale', false)
+    .order('created_at', { ascending: false })
+    .limit(LIST_LIMIT);
+  return data ?? [];
+}
+
+/** Lo último que pasó en el historial de los contactos, de todo el equipo. */
+export async function getTeamActivity(organizationId: string) {
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from('activities')
+    .select('id, kind, body, metadata, author_id, created_at, contact_id, contacts(full_name)')
+    .eq('organization_id', organizationId)
+    .order('created_at', { ascending: false })
+    .limit(6);
+  return data ?? [];
+}
+

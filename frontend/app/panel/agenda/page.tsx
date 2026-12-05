@@ -78,7 +78,12 @@ async function Agenda({ searchParams }: { searchParams: Promise<Record<string, s
     getAppointments(organization.id, start.toISOString(), end.toISOString(), onlyUser),
     getPendingTasks(organization.id, onlyUser),
     getActiveMembers(organization.id),
-    organization.canWrite ? getAgendaOptions(organization.id) : Promise.resolve({ contacts: [], properties: [] }),
+    organization.canWrite
+      ? getAgendaOptions(organization.id, {
+          contactId: typeof params.contacto === 'string' ? params.contacto : undefined,
+          propertyId: typeof params.propiedad === 'string' ? params.propiedad : undefined,
+        })
+      : Promise.resolve({ contacts: [], properties: [] }),
     getOrganizationDetails(organization.id),
   ]);
   const names = new Map(members.map((member) => [member.userId, member.name]));
@@ -141,8 +146,8 @@ async function Agenda({ searchParams }: { searchParams: Promise<Record<string, s
         ) : null}
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-        <section aria-labelledby="visitas" className="grid content-start gap-4 rounded-lg border border-border bg-surface p-4 sm:p-5">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        <section aria-labelledby="visitas" className="grid min-w-0 grid-cols-1 content-start gap-4 rounded-lg border border-border bg-surface p-4 sm:p-5">
           <header className="flex flex-wrap items-center justify-between gap-2">
             <h2 id="visitas" className="flex items-center gap-2 font-semibold">
               <CalendarDays aria-hidden="true" className="size-4 text-primary" />
@@ -180,18 +185,18 @@ async function Agenda({ searchParams }: { searchParams: Promise<Record<string, s
           ) : null}
 
           {[...byDay.entries()].map(([day, items]) => (
-            <section key={day} aria-label={dayTitle(day, items[0]?.starts_at ?? '')} className="grid gap-2">
+            <section key={day} aria-label={dayTitle(day, items[0]?.starts_at ?? '')} className="grid grid-cols-1 gap-2">
               <h3 className={cn('text-xs font-semibold tracking-wide uppercase', day === todayLabel ? 'text-primary' : 'text-muted-foreground')}>
                 {dayTitle(day, items[0]?.starts_at ?? '')}
               </h3>
-              <ul className="grid gap-2">
+              <ul className="grid grid-cols-1 gap-2">
                 {items.map((appointment) => {
                   const status = STATUS[appointment.status];
                   const current = isoDate(appointment.starts_at);
                   const contactName = appointment.contacts?.full_name ?? 'Cliente';
                   const phone = appointment.contacts?.contact_phones[0]?.phone_e164;
                   return (
-                    <li key={appointment.id} className={cn('grid gap-2 rounded-md border border-border p-3', appointment.status !== 'scheduled' && 'opacity-80')}>
+                    <li key={appointment.id} className={cn('grid min-w-0 grid-cols-1 gap-2 rounded-md border border-border p-3', appointment.status !== 'scheduled' && 'opacity-80')}>
                       <div className="flex items-start gap-3">
                         <span className="w-12 shrink-0 pt-0.5 text-base font-semibold text-primary tabular-nums">{formatTime(appointment.starts_at)}</span>
                         <div className="min-w-0 flex-1">
@@ -230,7 +235,7 @@ async function Agenda({ searchParams }: { searchParams: Promise<Record<string, s
           ))}
         </section>
 
-        <section aria-labelledby="tareas" className="grid content-start gap-4 rounded-lg border border-border bg-surface p-4 sm:p-5">
+        <section aria-labelledby="tareas" className="grid min-w-0 grid-cols-1 content-start gap-4 rounded-lg border border-border bg-surface p-4 sm:p-5">
           <h2 id="tareas" className="flex flex-wrap items-center gap-2 font-semibold">
             <ListTodo aria-hidden="true" className="size-4 text-primary" />
             Tareas pendientes
@@ -247,11 +252,11 @@ async function Agenda({ searchParams }: { searchParams: Promise<Record<string, s
               </EmptyHeader>
             </Empty>
           ) : (
-            <ul className="grid gap-2">
+            <ul className="grid grid-cols-1 gap-2">
               {tasks.map((task) => {
                 const late = new Date(task.due_at).getTime() < nowMs;
                 return (
-                  <li key={task.id} className={cn('grid gap-2 rounded-md border p-3', late ? 'border-destructive/60 bg-destructive/5' : 'border-border')}>
+                  <li key={task.id} className={cn('grid min-w-0 grid-cols-1 gap-2 rounded-md border p-3', late ? 'border-destructive/60 bg-destructive/5' : 'border-border')}>
                     <div className="grid gap-0.5">
                       <p className="flex flex-wrap items-center gap-2 text-sm font-medium">
                         {task.title}

@@ -1,5 +1,6 @@
 import 'server-only';
 import { toE164 } from '@inmogest/shared';
+import { likeTerm } from '@/lib/like.ts';
 import { createClient } from '@/lib/supabase/server.ts';
 
 // Lecturas de contactos (F-06, F-07, F-22, F-34). Todas filtran por la inmobiliaria activa; además
@@ -17,11 +18,6 @@ export type ContactFilters = {
   sort?: string | undefined;
   page?: number | undefined;
 };
-
-/** Escapa los comodines de LIKE en lo que escribe el usuario. */
-function likeTerm(value: string): string {
-  return `%${value.replace(/[\\%_]/g, (char) => `\\${char}`)}%`;
-}
 
 export async function listContacts(organizationId: string, userId: string, filters: ContactFilters) {
   const supabase = await createClient();

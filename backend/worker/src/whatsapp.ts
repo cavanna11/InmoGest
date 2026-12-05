@@ -17,6 +17,7 @@ import type { Logger } from './logger.ts';
 const MEDIA_BUCKET = 'whatsapp-media';
 const SIGNED_URL_SECONDS = 3600;
 const RETRY_SECONDS = 30;
+const CONFIRM_ATTEMPTS = 3;
 
 export type OutboxItem = {
   id: string;
@@ -108,20 +109,69 @@ async function sendItem(item: OutboxItem, store: WhatsAppStore, provider: WhatsA
   });
 }
 
+/**
+ * Envíos que el proveedor ya aceptó y cuya confirmación no se pudo guardar. Mientras estén acá no se
+ * vuelven a mandar: solo se reintenta anotarlos. Vive en memoria: si el proceso se reinicia en ese
+ * intervalo, la cola los devuelve a los 5 minutos y se pueden repetir (docs/AUDIT_ISSUES.md, A-03).
+ */
+const unconfirmed = new WeakMap<WhatsAppStore, Map<string, string | null>>();
+
+async function confirmSent(store: WhatsAppStore, id: string, externalId: string | null): Promise<boolean> {
+  let pending = unconfirmed.get(store);
+  for (let attempt = 0; attempt < CONFIRM_ATTEMPTS; attempt += 1) {
+    try {
+      await store.completeOutbox(id, externalId);
+      pending?.delete(id);
+      return true;
+    } catch {
+      // Se reintenta; si no hay caso, queda anotado para la próxima vuelta.
+    }
+  }
+  if (!pending) unconfirmed.set(store, (pending = new Map()));
+  pending.set(id, externalId);
+  return false;
+}
+
+/** Espera creciente entre reintentos (30 s, 2 min, 8 min…): da tiempo a que el proveedor se reinicie. */
+export function retryDelaySeconds(attempt: number): number {
+  return Math.min(3600, RETRY_SECONDS * 4 ** Math.max(attempt - 1, 0));
+}
+
 /** Envía lo que esté listo. Devuelve cuántos tomó. Un envío que falla no frena a los demás. */
 export async function processOutbox(store: WhatsAppStore, provider: WhatsAppProvider, logger: Logger, limit = 10): Promise<number> {
+  // Primero, confirmar lo que quedó pendiente: antes de que la cola lo dé por abandonado.
+  for (const [id, externalId] of [...(unconfirmed.get(store) ?? [])]) {
+    if (await confirmSent(store, id, externalId)) logger('info', 'whatsapp.confirmed_late', { outbox_id: id });
+  }
+
   const items = await store.claimOutbox(limit);
   for (const item of items) {
     const base = { outbox_id: item.id, organization_id: item.organization_id, connection_id: item.connection_id, attempt: item.attempts };
+    const pending = unconfirmed.get(store);
+    if (pending?.has(item.id)) {
+      // La cola lo volvió a entregar, pero ya salió: no se manda otra vez.
+      await confirmSent(store, item.id, pending.get(item.id) ?? null);
+      continue;
+    }
+
+    let externalId: string | null;
     try {
-      const { externalId } = await sendItem(item, store, provider);
-      await store.completeOutbox(item.id, externalId);
-      logger('info', 'whatsapp.sent', base);
+      ({ externalId } = await sendItem(item, store, provider));
     } catch (error) {
       const code = error instanceof WhatsAppProviderError ? error.code : 'unexpected';
-      await store.failOutbox(item.id, code, RETRY_SECONDS);
       logger('warn', 'whatsapp.send_failed', { ...base, error_code: code });
+      try {
+        await store.failOutbox(item.id, code, retryDelaySeconds(item.attempts));
+      } catch {
+        // Queda "enviando" y la cola lo recupera sola; los demás envíos siguen.
+        logger('error', 'whatsapp.fail_not_saved', base);
+      }
+      continue;
     }
+
+    // El mensaje ya salió: pase lo que pase al guardarlo, no se trata como un envío fallido.
+    if (await confirmSent(store, item.id, externalId)) logger('info', 'whatsapp.sent', base);
+    else logger('error', 'whatsapp.confirm_failed', base);
   }
   return items.length;
 }
@@ -227,4 +277,17 @@ export async function downloadMessageMedia(
     p_media_mime: mime,
   });
   if (updateError) throw new WhatsAppProviderError('media_update_failed');
+}
+
+/** Da por perdido un adjunto que sigue pendiente. Solo dentro de la inmobiliaria del job. */
+export async function markMediaFailed(client: SupabaseClient<Database>, messageId: string, organizationId: string | null): Promise<void> {
+  if (!organizationId) return;
+  const { data: message } = await client
+    .from('messages')
+    .select('id')
+    .eq('id', messageId)
+    .eq('organization_id', organizationId)
+    .eq('media_status', 'pending')
+    .maybeSingle();
+  if (message) await client.rpc('whatsapp_set_message_media', { p_message_id: messageId, p_media_status: 'failed' });
 }

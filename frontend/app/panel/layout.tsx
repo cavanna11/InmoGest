@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation';
 import { cache, Suspense } from 'react';
 import { SidebarInset, SidebarTrigger } from '@/components/ui/sidebar.tsx';
 import { Skeleton } from '@/components/ui/skeleton.tsx';
+import { ThemeButton } from '@/components/theme.tsx';
 import { getPlatformRole } from '@/lib/platform.ts';
 import { requireActiveOrganization } from '@/lib/tenant.ts';
 import { signOutAction } from '@/modules/auth/actions.ts';
@@ -93,6 +94,7 @@ async function PanelHeader() {
           <GlobalSearch isOwner={organization.isOwner} canWrite={organization.canWrite} />
         </div>
         {organization.canWrite ? <NewMenu /> : null}
+        <ThemeButton />
         <NotificationsLink unread={unread} />
         <UserMenu
           name={user.fullName || user.email}
