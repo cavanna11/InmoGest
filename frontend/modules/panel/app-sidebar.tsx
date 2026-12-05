@@ -208,7 +208,7 @@ function NavLink({ item, pathname, badge, onNavigate }: { item: NavItem; pathnam
   const Icon = item.icon;
   return (
     <SidebarMenuItem>
-      <SidebarMenuButton asChild isActive={current} tooltip={item.label}>
+      <SidebarMenuButton asChild isActive={current} tooltip={item.label} className="h-9 data-[active=true]:shadow-(--shadow-card) data-[active=true]:[&>svg]:text-primary">
         <Link href={item.href} aria-current={current ? 'page' : undefined} onClick={onNavigate}>
           <Icon aria-hidden="true" />
           <span>{item.label}</span>

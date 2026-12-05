@@ -9,7 +9,10 @@ import { Button } from '@/components/ui/button.tsx';
 import { PageHeader } from '@/components/ui/page-header.tsx';
 import { Alert, Badge, Card, CardTitle } from '@/components/ui/surfaces.tsx';
 import { requireActiveOrganization } from '@/lib/tenant.ts';
+import { activityText, SOURCES } from '@/modules/contacts/activity.ts';
 import { ActivityForm, AddChannelForm, ChannelList, ContactEditForm, ReportDuplicateForm } from '@/modules/contacts/components.tsx';
+import { getContactAgenda } from '@/modules/agenda/queries.ts';
+import { relationshipFacts } from '@/modules/contacts/relationship.ts';
 import { getActiveMembers, getActivities, getContact, getSimilarContacts } from '@/modules/contacts/queries.ts';
 import { getOrganizationDetails } from '@/modules/organization/queries.ts';
 import { StartConversationButton } from '@/modules/whatsapp/components.tsx';
@@ -18,8 +21,6 @@ import { getStages, listSearches } from '@/modules/searches/queries.ts';
 import { PageSkeleton } from '@/components/ui/page-skeleton.tsx';
 
 export const metadata: Metadata = { title: 'Contacto' };
-
-const SOURCES: Record<string, string> = { manual: 'Carga manual', whatsapp: 'WhatsApp', import: 'Importación' };
 
 // Ficha del contacto (F-06, F-07, F-19, F-22, F-34).
 export default function ContactPage({ params }: PageProps<'/panel/contactos/[id]'>) {
@@ -35,30 +36,6 @@ export default function ContactPage({ params }: PageProps<'/panel/contactos/[id]
   );
 }
 
-function activityText(activity: { kind: string; body: string; metadata: unknown }, names: Map<string, string>): string {
-  const meta = (activity.metadata ?? {}) as Record<string, unknown>;
-  switch (activity.kind) {
-    case 'contact_created':
-      return `Contacto creado (${SOURCES[String(meta.source)] ?? 'carga manual'}).`;
-    case 'assigned':
-      return meta.to ? `Asignado a ${names.get(String(meta.to)) ?? 'un miembro del equipo'}.` : 'Quedó sin asignar.';
-    case 'do_not_contact':
-      return meta.value ? 'Marcado como "no contactar".' : 'Se quitó la marca "no contactar".';
-    case 'search_created':
-      return 'Se cargó una búsqueda.';
-    case 'stage_changed':
-      return `Búsqueda movida a "${String(meta.stage ?? 'otra etapa')}".`;
-    case 'appointment':
-      return meta.status === 'done' ? 'Visita realizada.' : meta.status === 'cancelled' ? 'Visita cancelada.' : meta.status === 'no_show' ? 'No asistió a la visita.' : 'Visita agendada.';
-    case 'property_sent':
-      return `Se le envió por WhatsApp la ficha de "${String(meta.property_title ?? 'una propiedad')}".`;
-    case 'contact_merged':
-      return `Se unificó con "${String(meta.merged_name ?? 'otro contacto')}".`;
-    default:
-      return activity.body;
-  }
-}
-
 async function Contact({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   if (!z.uuid().safeParse(id).success) notFound();
@@ -68,19 +45,27 @@ async function Contact({ params }: { params: Promise<{ id: string }> }) {
   // Un contacto unificado lleva al que lo absorbió.
   if (contact.merged_into_id) redirect(`/panel/contactos/${contact.merged_into_id}`);
 
-  const [members, activities, details, similar, { searches }, stages] = await Promise.all([
+  const [members, activities, details, similar, { searches }, stages, appointments] = await Promise.all([
     getActiveMembers(organization.id),
     getActivities(organization.id, id),
     getOrganizationDetails(organization.id),
     getSimilarContacts(organization.id, id, contact.full_name),
     listSearches(organization.id, user.id, { contactId: id }),
     getStages(organization.id),
+    getContactAgenda(organization.id, id),
   ]);
   const names = new Map(members.map((member) => [member.userId, member.name]));
   const canWrite = organization.canWrite;
   const canReassign = organization.isOwner || Boolean(details?.agents_can_reassign);
   const mainPhone = contact.contact_phones[0]?.phone_e164 ?? null;
   const reachable = !contact.do_not_contact;
+  const facts = relationshipFacts({
+    agent: contact.assigned_user_id ? (names.get(contact.assigned_user_id) ?? 'Ex miembro del equipo') : null,
+    searches: searches.length,
+    matches: searches.reduce((total, search) => total + search.match_results.filter((match) => !match.stale && match.status !== 'dismissed').length, 0),
+    appointments,
+    lastActivityAt: activities[0]?.created_at ?? null,
+  });
 
   return (
     <>
@@ -127,24 +112,18 @@ async function Contact({ params }: { params: Promise<{ id: string }> }) {
         </div>
       ) : null}
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-        <div className="grid content-start gap-6">
-          <Card>
-            <CardTitle>Datos</CardTitle>
-            <div className="mt-4">
-              {canWrite ? (
-                <ContactEditForm contact={contact} members={members} canReassign={canReassign} />
-              ) : (
-                <dl className="grid gap-2 text-sm">
-                  <dt className="text-muted-foreground">Asignado a</dt>
-                  <dd>{contact.assigned_user_id ? names.get(contact.assigned_user_id) : 'Sin asignar'}</dd>
-                  <dt className="text-muted-foreground">Notas</dt>
-                  <dd className="whitespace-pre-line">{contact.notes || '—'}</dd>
-                </dl>
-              )}
-            </div>
-          </Card>
+      <dl aria-label="Resumen de la relación" className="grid grid-cols-1 gap-px overflow-hidden rounded-xl border border-border bg-border shadow-(--shadow-card) sm:grid-cols-2 lg:grid-cols-4">
+        {facts.map((fact) => (
+          <div key={fact.label} className="min-w-0 bg-surface p-4">
+            <dt className="text-xs font-medium text-muted-foreground">{fact.label}</dt>
+            <dd className="mt-1 font-semibold tabular-nums">{fact.value}</dd>
+            {fact.detail ? <dd className="truncate text-xs text-muted-foreground">{fact.detail}</dd> : null}
+          </div>
+        ))}
+      </dl>
 
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        <div className="grid min-w-0 grid-cols-1 content-start gap-6">
           <Card id="historial" className="scroll-mt-20">
             <CardTitle>Historial</CardTitle>
             {canWrite ? (
@@ -169,9 +148,25 @@ async function Contact({ params }: { params: Promise<{ id: string }> }) {
               ))}
             </ol>
           </Card>
+
+          <Card>
+            <CardTitle>Datos</CardTitle>
+            <div className="mt-4">
+              {canWrite ? (
+                <ContactEditForm contact={contact} members={members} canReassign={canReassign} />
+              ) : (
+                <dl className="grid gap-2 text-sm">
+                  <dt className="text-muted-foreground">Asignado a</dt>
+                  <dd>{contact.assigned_user_id ? names.get(contact.assigned_user_id) : 'Sin asignar'}</dd>
+                  <dt className="text-muted-foreground">Notas</dt>
+                  <dd className="whitespace-pre-line">{contact.notes || '—'}</dd>
+                </dl>
+              )}
+            </div>
+          </Card>
         </div>
 
-        <div className="grid content-start gap-6">
+        <div className="grid min-w-0 grid-cols-1 content-start gap-6">
           <Card>
             <div className="flex items-center justify-between gap-2">
               <CardTitle>Búsquedas</CardTitle>

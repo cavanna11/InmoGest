@@ -28,6 +28,8 @@ export default defineConfig([
     '**/build/**',
     '**/coverage/**',
     '**/node_modules/**',
+    // Worktrees de otras sesiones de trabajo: cada uno corre su propio lint.
+    '.claude/**',
     'frontend/next-env.d.ts',
     'backend/supabase/.temp/**',
     'backend/shared/src/database.types.ts',

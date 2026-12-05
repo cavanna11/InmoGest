@@ -15,7 +15,7 @@ export const metadata: Metadata = { title: 'Términos y privacidad' };
 export default function AcceptTermsPage() {
   return (
     <Card>
-      <CardTitle>Antes de empezar</CardTitle>
+      <CardTitle as="h1">Antes de empezar</CardTitle>
       <CardDescription>Para usar InmoPanel necesitamos que aceptes los términos y la política de privacidad vigentes.</CardDescription>
       <div className="mt-6">
         <Suspense fallback={<p className="text-sm text-muted-foreground">Cargando…</p>}>

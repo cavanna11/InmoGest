@@ -27,7 +27,7 @@ async function LegalDocument({ params }: { params: Promise<{ kind: string }> }) 
   if (!current) {
     return (
       <Card>
-        <CardTitle>Documento no disponible</CardTitle>
+        <CardTitle as="h1">Documento no disponible</CardTitle>
         <p className="mt-2 text-sm text-muted-foreground">Todavía no hay una versión publicada.</p>
       </Card>
     );
@@ -38,7 +38,7 @@ async function LegalDocument({ params }: { params: Promise<{ kind: string }> }) 
 
   return (
     <Card>
-      <CardTitle>{data.title}</CardTitle>
+      <CardTitle as="h1">{data.title}</CardTitle>
       <p className="mt-1 flex items-center gap-2 text-sm text-muted-foreground">
         Versión {data.version}
         {current.isDraft ? <Badge variant="warning">No válido — solo desarrollo</Badge> : null}

@@ -1,7 +1,7 @@
 import { WhatsAppProviderError, type WhatsAppProvider } from '@inmogest/shared';
 import { describe, expect, it, vi } from 'vitest';
 import type { Logger } from './logger.ts';
-import { baseMime, mediaExtension, processOutbox, reconcileConnections, type OutboxItem, type WhatsAppStore } from './whatsapp.ts';
+import { baseMime, mediaExtension, processOutbox, reconcileConnections, retryDelaySeconds, type OutboxItem, type WhatsAppStore } from './whatsapp.ts';
 
 const logger: Logger = () => undefined;
 
@@ -90,6 +90,48 @@ describe('processOutbox', () => {
     await processOutbox(store, provider, logger);
     expect(store.failOutbox).toHaveBeenCalledWith('o1', 'media_unavailable', 30);
     expect(provider.sendMedia).not.toHaveBeenCalled();
+  });
+});
+
+describe('confirmación y reintentos', () => {
+  it('si falla guardar la confirmación no lo marca como fallido ni lo vuelve a mandar', async () => {
+    const { store, provider } = fakes([item()]);
+    store.completeOutbox.mockRejectedValue(new WhatsAppProviderError('outbox_complete_failed'));
+    await processOutbox(store, provider, logger);
+    expect(store.failOutbox).not.toHaveBeenCalled();
+
+    // La base sigue sin responder en la ronda previa (3 intentos) y la cola entrega el envío de nuevo.
+    store.completeOutbox.mockReset();
+    for (let attempt = 0; attempt < 3; attempt += 1) store.completeOutbox.mockRejectedValueOnce(new Error('todavía no'));
+    await processOutbox(store, provider, logger);
+    expect(provider.sendText).toHaveBeenCalledTimes(1);
+    expect(store.completeOutbox).toHaveBeenLastCalledWith('o1', 'EXT');
+  });
+
+  it('confirma lo pendiente antes de pedir más envíos', async () => {
+    const { store, provider } = fakes([item()]);
+    store.completeOutbox.mockRejectedValue(new Error('base caída'));
+    await processOutbox(store, provider, logger);
+
+    const order: string[] = [];
+    store.completeOutbox.mockImplementation(async () => void order.push('complete'));
+    store.claimOutbox.mockImplementation(async () => (order.push('claim'), []));
+    await processOutbox(store, provider, logger);
+    await processOutbox(store, provider, logger);
+    expect(order).toEqual(['complete', 'claim', 'claim']);
+  });
+
+  it('si tampoco se puede guardar la falla, sigue con los demás envíos', async () => {
+    const { store, provider } = fakes([item({ id: 'o1' }), item({ id: 'o2' })]);
+    provider.sendText.mockRejectedValueOnce(new WhatsAppProviderError('provider_unreachable'));
+    store.failOutbox.mockRejectedValueOnce(new Error('base caída'));
+    await processOutbox(store, provider, logger);
+    expect(store.completeOutbox).toHaveBeenCalledWith('o2', 'EXT');
+  });
+
+  it('espera cada vez más entre reintentos, con tope de una hora', () => {
+    expect([1, 2, 3].map(retryDelaySeconds)).toEqual([30, 120, 480]);
+    expect(retryDelaySeconds(20)).toBe(3600);
   });
 });
 

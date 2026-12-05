@@ -12,7 +12,7 @@ export const metadata: Metadata = { title: 'Probá gratis' };
 export default function SignUpPage() {
   return (
     <Card>
-      <CardTitle>Probá InmoPanel gratis 14 días</CardTitle>
+      <CardTitle as="h1">Probá InmoPanel gratis 14 días</CardTitle>
       <CardDescription>Creá la cuenta de tu inmobiliaria. No hace falta tarjeta.</CardDescription>
       <div className="mt-6">
         <Suspense fallback={<p className="text-sm text-muted-foreground">Cargando…</p>}>

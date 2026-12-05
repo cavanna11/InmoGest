@@ -180,8 +180,8 @@ async function Contacts({ searchParams }: { searchParams: Promise<Record<string,
                 {total === 1 ? '1 contacto' : `${total} contactos`}
                 {pages > 1 ? ` · página ${page} de ${pages}` : ''}
               </p>
-              {/* Celular: tarjetas (una tabla no entra). Desde md: tabla. */}
-              <ul className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-surface md:hidden">
+              {/* Celular: tarjetas (una tabla no entra). Desde lg: tabla (al lado del menú, en 768 px no entra). */}
+              <ul className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-surface lg:hidden">
                 {contacts.map((contact) => {
                   const phone = contact.contact_phones[0]?.phone_e164 ?? null;
                   return (
@@ -200,7 +200,7 @@ async function Contacts({ searchParams }: { searchParams: Promise<Record<string,
                   );
                 })}
               </ul>
-              <div className="hidden overflow-hidden rounded-lg border border-border bg-surface md:block">
+              <div className="hidden overflow-hidden rounded-lg border border-border bg-surface lg:block">
                 <table className="w-full text-left text-sm">
                   <caption className="sr-only">Contactos</caption>
                   <thead className="bg-muted text-xs text-muted-foreground">
@@ -208,7 +208,7 @@ async function Contacts({ searchParams }: { searchParams: Promise<Record<string,
                       <th scope="col" className="px-4 py-3 font-medium">Nombre</th>
                       <th scope="col" className="px-4 py-3 font-medium">Teléfono</th>
                       <th scope="col" className="px-4 py-3 font-medium">Tipo</th>
-                      <th scope="col" className="hidden px-4 py-3 font-medium lg:table-cell">A cargo</th>
+                      <th scope="col" className="hidden px-4 py-3 font-medium xl:table-cell">A cargo</th>
                       <th scope="col" className="hidden px-4 py-3 font-medium xl:table-cell">Último movimiento</th>
                       <th scope="col" className="px-4 py-3 text-right font-medium">
                         <span className="sr-only">Acciones</span>
@@ -234,7 +234,7 @@ async function Contacts({ searchParams }: { searchParams: Promise<Record<string,
                               {contact.do_not_contact ? <Badge variant="destructive">No contactar</Badge> : null}
                             </span>
                           </td>
-                          <td className="hidden px-4 py-3 text-muted-foreground lg:table-cell">
+                          <td className="hidden px-4 py-3 text-muted-foreground xl:table-cell">
                             {contact.assigned_user_id ? (names.get(contact.assigned_user_id) ?? '—') : 'Sin asignar'}
                           </td>
                           <td className="hidden px-4 py-3 whitespace-nowrap text-muted-foreground tabular-nums xl:table-cell">{formatDate(contact.updated_at)}</td>

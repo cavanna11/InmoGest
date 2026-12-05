@@ -25,14 +25,14 @@ export function PageHeader({
   const Icon = SECTION_ICONS[section];
   const sectionGuide = guide ? GUIDES[section] : undefined;
   return (
-    <div className="flex items-start gap-4">
+    <div className="flex items-start gap-3.5">
       {Icon ? (
-        <span className="hidden size-11 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary-soft-foreground sm:flex">
+        <span className="mt-0.5 hidden size-10 shrink-0 items-center justify-center rounded-lg border border-border bg-surface text-primary shadow-(--shadow-card) sm:flex">
           <Icon aria-hidden="true" className="size-5" />
         </span>
       ) : null}
       <div className="min-w-0">
-        <h1 className="flex flex-wrap items-center gap-2 text-2xl font-semibold tracking-tight text-balance">
+        <h1 className="flex flex-wrap items-center gap-2 text-2xl font-bold tracking-tight text-balance sm:text-[1.75rem]">
           {title}
           {badge}
         </h1>

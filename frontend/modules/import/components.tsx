@@ -79,7 +79,7 @@ export function ImportWizard() {
             accept=".csv,text/csv"
             disabled={pending}
             onChange={(event) => void onFile(event.currentTarget.files?.[0])}
-            className="text-sm file:mr-3 file:rounded-md file:border-0 file:bg-primary file:px-3 file:py-2 file:text-sm file:font-medium file:text-primary-foreground hover:file:bg-primary/90"
+            className="w-full min-w-0 text-sm sm:w-auto file:mr-3 file:rounded-md file:border-0 file:bg-primary file:px-3 file:py-2 file:text-sm file:font-medium file:text-primary-foreground hover:file:bg-primary/90"
           />
         </div>
       </div>

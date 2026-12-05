@@ -10,7 +10,7 @@ export default function SignInPage({ searchParams }: PageProps<'/ingresar'>) {
   return (
     <div className="grid gap-6">
       <Card>
-        <CardTitle>Ingresá a tu cuenta</CardTitle>
+        <CardTitle as="h1">Ingresá a tu cuenta</CardTitle>
         <div className="mt-6">
           <Suspense fallback={<p className="text-sm text-muted-foreground">Cargando…</p>}>
             <SignIn searchParams={searchParams} />

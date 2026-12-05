@@ -12,7 +12,7 @@ export const metadata: Metadata = { title: 'Nueva contraseña' };
 export default function ResetPasswordPage() {
   return (
     <Card>
-      <CardTitle>Elegí una contraseña nueva</CardTitle>
+      <CardTitle as="h1">Elegí una contraseña nueva</CardTitle>
       <div className="mt-6">
         <Suspense fallback={<p className="text-sm text-muted-foreground">Cargando…</p>}>
           <ResetPassword />

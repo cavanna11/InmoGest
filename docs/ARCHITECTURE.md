@@ -124,7 +124,7 @@ Agente responde → Server Action → insert en whatsapp_outbox (kind = human, a
 Automatización / recordatorio → insert en whatsapp_outbox (kind = automated, dedupe_key)
   → worker: horario permitido? tope diario/horario del número? 15 s desde el último?
      consentimiento (conversación previa, sin baja)? número no pausado? plan con automatizaciones?
-  → envía o reprograma → registra resultado; error → reintento (máx. 2)
+  → envía o reprograma → registra resultado; error → reintento (máx. 2, a los 30 s y a los 2 min)
   → error relevante → pausa los automáticos del número y notifica al dueño
 ```
 - La `dedupe_key` única (ej. `match:<búsqueda>:<propiedad>`, `reminder:<visita>:<anticipación>`) impide duplicados aunque haya reintentos.

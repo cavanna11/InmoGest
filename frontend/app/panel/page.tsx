@@ -1,5 +1,5 @@
 import { formatPhone, formatTime, TIME_ZONE } from '@inmogest/shared';
-import { CalendarCheck, CalendarDays, ChevronDown, ListTodo, MessageCircle, Store, UserRoundSearch, type LucideIcon } from 'lucide-react';
+import { Building2, CalendarCheck, CalendarDays, ChevronDown, History, ListTodo, MessageCircle, Sparkles, Store, Target, UserPlus, UserRoundSearch } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
@@ -9,10 +9,14 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/component
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from '@/components/ui/empty.tsx';
 import { PageHeader } from '@/components/ui/page-header.tsx';
 import { PageSkeleton } from '@/components/ui/page-skeleton.tsx';
+import { Panel, panelRowLink, PanelRows } from '@/components/ui/panel.tsx';
 import { PropertyCode } from '@/components/ui/property-code.tsx';
+import { ScoreRing } from '@/components/ui/score-ring.tsx';
+import { StatStrip } from '@/components/ui/stat.tsx';
 import { Badge } from '@/components/ui/surfaces.tsx';
 import { requireActiveOrganization, type ActiveOrganization } from '@/lib/tenant.ts';
 import { cn } from '@/lib/utils.ts';
+import { activityText } from '@/modules/contacts/activity.ts';
 import { getActiveMembers } from '@/modules/contacts/queries.ts';
 import { getMercadoLibreConnection } from '@/modules/integrations/queries.ts';
 import { setOnboardingStepAction } from '@/modules/onboarding/actions.ts';
@@ -20,12 +24,16 @@ import { getOnboardingProgress, type OnboardingStep } from '@/modules/organizati
 import {
   getContactsToFollowUp,
   getDueTasks,
+  getPortfolioPulse,
+  getRecentMatches,
+  getTeamActivity,
   getTodayAppointments,
   getUnansweredConversations,
   getUnpublishedProperties,
   STALE_DAYS,
   todayRange,
 } from '@/modules/panel/today-queries.ts';
+import { matchReason } from '@/modules/searches/format.ts';
 import { StartConversationButton } from '@/modules/whatsapp/components.tsx';
 import { conversationTime } from '@/modules/whatsapp/labels.ts';
 import { hasActiveConnection } from '@/modules/whatsapp/queries.ts';
@@ -64,7 +72,7 @@ function plural(count: number, one: string, many: string) {
 async function Today() {
   const { organization } = await requireActiveOrganization('/panel');
   const { start, end, now } = todayRange();
-  const [unanswered, visits, followUp, tasks, unpublished, members, connected, mercadoLibre, progress] = await Promise.all([
+  const [unanswered, visits, followUp, tasks, unpublished, members, connected, mercadoLibre, progress, pulse, matches, activity] = await Promise.all([
     getUnansweredConversations(organization.id),
     getTodayAppointments(organization.id, start, end),
     getContactsToFollowUp(organization.id, now),
@@ -74,6 +82,9 @@ async function Today() {
     hasActiveConnection(organization.id),
     getMercadoLibreConnection(organization.id),
     organization.isOwner ? getOnboardingProgress(organization.id) : Promise.resolve(null),
+    getPortfolioPulse(organization.id, now),
+    getRecentMatches(organization.id),
+    getTeamActivity(organization.id),
   ]);
   const names = new Map(members.map((member) => [member.userId, member.name]));
   const showAgent = members.length > 1;
@@ -90,7 +101,7 @@ async function Today() {
   const date = formatted.charAt(0).toUpperCase() + formatted.slice(1);
 
   return (
-    <div className="grid gap-6">
+    <div className="grid grid-cols-1 gap-6">
       <PageHeader
         section=""
         title="Hoy"
@@ -105,13 +116,27 @@ async function Today() {
 
       {progress ? <Onboarding organization={organization} progress={progress} /> : null}
 
-      <div className="grid gap-4 lg:grid-cols-2">
-        <Block
+      <StatStrip
+        label="Resumen de la operación"
+        items={[
+          { label: 'Sin responder', value: unanswered.total, href: '#sin-responder', icon: MessageCircle, tone: 'attention', detail: connected ? 'conversaciones' : 'WhatsApp sin conectar' },
+          { label: 'Visitas de hoy', value: visits.length, href: '#visitas', icon: CalendarDays, detail: 'de todo el equipo' },
+          { label: 'Tareas', value: tasks.total, href: '#tareas', icon: ListTodo, tone: overdue > 0 ? 'attention' : 'default', detail: overdue > 0 ? plural(overdue, 'vencida', 'vencidas') : 'para hoy' },
+          { label: 'Para retomar', value: followUp.total, href: '#para-retomar', icon: UserRoundSearch, detail: `sin novedades hace ${STALE_DAYS} días` },
+          { label: 'Coincidencias nuevas', value: pulse.newMatches, href: '#coincidencias', icon: Sparkles, tone: 'attention', detail: 'sin revisar' },
+          { label: 'Oportunidades', value: pulse.openOpportunities, href: '/panel/oportunidades', icon: Target, detail: 'búsquedas abiertas' },
+          { label: 'Contactos nuevos', value: pulse.newContacts, href: '/panel/contactos?orden=nuevos', icon: UserPlus, detail: `últimos ${pulse.newDays} días` },
+          { label: 'Propiedades activas', value: pulse.availableProperties, href: '/panel/propiedades?estado=available', icon: Building2, detail: 'disponibles' },
+        ]}
+      />
+
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <Panel
           id="sin-responder"
           icon={MessageCircle}
           title="Sin responder"
           count={unanswered.total}
-          more={{ href: '/panel/conversaciones?f=unread', label: 'Ver todas en WhatsApp' }}
+          more={unanswered.total > 0 ? { href: '/panel/conversaciones?f=unread', label: 'Ver todas en WhatsApp' } : null}
         >
           {unanswered.items.length === 0 ? (
             connected ? (
@@ -126,10 +151,10 @@ async function Today() {
               </EmptyBlock>
             )
           ) : (
-            <Rows>
+            <PanelRows>
               {unanswered.items.map((conversation) => (
                 <li key={conversation.id}>
-                  <Link href={`/panel/conversaciones?c=${conversation.id}`} className={rowLink}>
+                  <Link href={`/panel/conversaciones?c=${conversation.id}`} className={panelRowLink}>
                     <span className="min-w-0 flex-1">
                       <span className="block truncate font-medium">{conversation.contacts?.full_name ?? formatPhone(conversation.phone_e164)}</span>
                       <span className="block truncate text-sm text-muted-foreground">{conversation.last_message_preview || 'Mensaje nuevo'}</span>
@@ -144,11 +169,11 @@ async function Today() {
                   </Link>
                 </li>
               ))}
-            </Rows>
+            </PanelRows>
           )}
-        </Block>
+        </Panel>
 
-        <Block id="visitas" icon={CalendarDays} title="Visitas de hoy" count={visits.length} more={{ href: '/panel/agenda?vista=equipo', label: 'Ver la agenda' }}>
+        <Panel id="visitas" icon={CalendarDays} title="Visitas de hoy" count={visits.length} more={visits.length > 0 ? { href: '/panel/agenda?vista=equipo', label: 'Ver la agenda' } : null}>
           {visits.length === 0 ? (
             <EmptyBlock title="No hay visitas para hoy" description="Las visitas que agendes para hoy aparecen acá, en orden.">
               {organization.canWrite ? (
@@ -158,10 +183,10 @@ async function Today() {
               ) : null}
             </EmptyBlock>
           ) : (
-            <Rows>
+            <PanelRows>
               {visits.map((visit) => (
                 <li key={visit.id}>
-                  <Link href={`/panel/contactos/${visit.contacts?.id}`} className={rowLink}>
+                  <Link href={`/panel/contactos/${visit.contacts?.id}`} className={panelRowLink}>
                     <span className="w-12 shrink-0 text-base font-semibold text-primary tabular-nums">{formatTime(visit.starts_at)}</span>
                     <span className="min-w-0 flex-1">
                       <span className="block truncate font-medium">{visit.contacts?.full_name ?? 'Cliente'}</span>
@@ -178,17 +203,17 @@ async function Today() {
                   </Link>
                 </li>
               ))}
-            </Rows>
+            </PanelRows>
           )}
-        </Block>
+        </Panel>
 
-        <Block
+        <Panel
           id="para-retomar"
           icon={UserRoundSearch}
           title="Para retomar"
           hint={`Búsquedas abiertas sin novedades hace más de ${STALE_DAYS} días`}
           count={followUp.total}
-          more={{ href: '/panel/oportunidades', label: 'Ver oportunidades' }}
+          more={followUp.total > 0 ? { href: '/panel/oportunidades', label: 'Ver oportunidades' } : null}
         >
           {followUp.items.length === 0 ? (
             <EmptyBlock
@@ -196,10 +221,10 @@ async function Today() {
               description={`Todos los clientes con una búsqueda abierta tuvieron novedades en los últimos ${STALE_DAYS} días.`}
             />
           ) : (
-            <Rows>
+            <PanelRows>
               {followUp.items.map((item) => (
                 <li key={item.contactId} className="flex items-center gap-2 pr-3">
-                  <Link href={`/panel/contactos/${item.contactId}`} className={cn(rowLink, 'pr-0')}>
+                  <Link href={`/panel/contactos/${item.contactId}`} className={cn(panelRowLink, 'pr-0')}>
                     <span className="min-w-0 flex-1">
                       <span className="block truncate font-medium">{item.name}</span>
                       <span className="block truncate text-sm text-muted-foreground">
@@ -211,17 +236,17 @@ async function Today() {
                   {organization.canWrite ? <StartConversationButton contactId={item.contactId} contactName={item.name} /> : null}
                 </li>
               ))}
-            </Rows>
+            </PanelRows>
           )}
-        </Block>
+        </Panel>
 
-        <Block
+        <Panel
           id="tareas"
           icon={ListTodo}
           title="Tareas de hoy"
           count={tasks.total}
           badge={overdue > 0 ? <Badge variant="destructive">{plural(overdue, 'vencida', 'vencidas')}</Badge> : null}
-          more={{ href: '/panel/agenda', label: 'Ver todas las tareas' }}
+          more={tasks.total > 0 ? { href: '/panel/agenda', label: 'Ver todas las tareas' } : null}
         >
           {tasks.items.length === 0 ? (
             <EmptyBlock title="Sin tareas para hoy" description="Las tareas que venzan hoy, o que ya vencieron, aparecen acá.">
@@ -232,12 +257,12 @@ async function Today() {
               ) : null}
             </EmptyBlock>
           ) : (
-            <Rows>
+            <PanelRows>
               {tasks.items.map((task) => {
                 const late = new Date(task.due_at).getTime() < now.getTime();
                 return (
                   <li key={task.id}>
-                    <Link href="/panel/agenda" className={rowLink}>
+                    <Link href="/panel/agenda" className={panelRowLink}>
                       <CalendarCheck aria-hidden="true" className={cn('size-4 shrink-0', late ? 'text-destructive' : 'text-muted-foreground')} />
                       <span className="min-w-0 flex-1">
                         <span className="block truncate font-medium">{task.title}</span>
@@ -252,26 +277,75 @@ async function Today() {
                   </li>
                 );
               })}
-            </Rows>
+            </PanelRows>
           )}
-        </Block>
+        </Panel>
 
-        <Block
+
+        <Panel id="coincidencias" icon={Sparkles} title="Coincidencias nuevas" count={pulse.newMatches} more={matches.length > 0 ? { href: '/panel/busquedas', label: 'Ver búsquedas' } : null}>
+          {matches.length === 0 ? (
+            <EmptyBlock title="No hay coincidencias sin revisar" description="Cuando una propiedad cumpla con lo que busca un cliente, aparece acá." />
+          ) : (
+            <PanelRows>
+              {matches.map((match) => (
+                <li key={match.id}>
+                  <Link href={`/panel/busquedas/${match.search_id}`} className={panelRowLink}>
+                    <ScoreRing score={match.score} className="size-11" />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate font-medium">
+                        {match.client_searches?.contacts?.full_name ?? 'Cliente'} · {match.properties?.title}
+                      </span>
+                      <span className="block truncate text-sm text-muted-foreground">
+                        {match.over_budget ? 'Sobre el presupuesto · ' : ''}
+                        {matchReason(match)}
+                      </span>
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </PanelRows>
+          )}
+        </Panel>
+
+        <Panel id="actividad" icon={History} title="Actividad del equipo">
+          {activity.length === 0 ? (
+            <EmptyBlock title="Todavía no hay actividad" description="Las notas, llamadas, visitas y envíos del equipo aparecen acá." />
+          ) : (
+            <PanelRows>
+              {activity.map((entry) => (
+                <li key={entry.id}>
+                  <Link href={`/panel/contactos/${entry.contact_id}#historial`} className={panelRowLink}>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate font-medium">{entry.contacts?.full_name ?? 'Contacto'}</span>
+                      <span className="block truncate text-sm text-muted-foreground">{activityText(entry, names)}</span>
+                    </span>
+                    <span className="grid shrink-0 justify-items-end text-xs text-muted-foreground">
+                      <span className="tabular-nums">{conversationTime(entry.created_at)}</span>
+                      <span className="max-w-24 truncate">{entry.author_id ? (names.get(entry.author_id) ?? 'Ex miembro') : 'Sistema'}</span>
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </PanelRows>
+          )}
+        </Panel>
+
+        <Panel
           id="sin-publicar"
           icon={Store}
           title="Sin publicar en Mercado Libre"
           hint={mlConnected ? 'Propiedades disponibles sin publicación' : 'Para publicar desde el panel, el dueño conecta la cuenta en Integraciones'}
           count={unpublished.total}
-          more={{ href: '/panel/propiedades?estado=available', label: 'Ver propiedades disponibles' }}
+          more={unpublished.total > 0 ? { href: '/panel/propiedades?estado=available', label: 'Ver propiedades disponibles' } : null}
           className="lg:col-span-2"
         >
           {unpublished.items.length === 0 ? (
             <EmptyBlock title="Todo publicado" description="Todas las propiedades disponibles tienen su publicación en Mercado Libre." />
           ) : (
-            <Rows>
+            <PanelRows>
               {unpublished.items.map((property) => (
                 <li key={property.id} className="flex items-center gap-2 pr-3">
-                  <Link href={`/panel/propiedades/${property.id}`} className={cn(rowLink, 'pr-0')}>
+                  <Link href={`/panel/propiedades/${property.id}`} className={cn(panelRowLink, 'pr-0')}>
                     <PropertyCode code={property.code} />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate font-medium">{property.title}</span>
@@ -289,67 +363,12 @@ async function Today() {
                   ) : null}
                 </li>
               ))}
-            </Rows>
+            </PanelRows>
           )}
-        </Block>
+        </Panel>
       </div>
     </div>
   );
-}
-
-const rowLink = 'flex min-w-0 flex-1 items-center gap-3 rounded-md px-3 py-2.5 transition-colors hover:bg-muted focus-visible:bg-muted';
-
-function Block({
-  id,
-  icon: Icon,
-  title,
-  hint,
-  count,
-  badge,
-  more,
-  className,
-  children,
-}: {
-  id: string;
-  icon: LucideIcon;
-  title: string;
-  hint?: string;
-  count: number;
-  badge?: ReactNode;
-  more: { href: string; label: string };
-  className?: string;
-  children: ReactNode;
-}) {
-  return (
-    <section aria-labelledby={id} className={cn('flex min-w-0 flex-col rounded-lg border border-border bg-surface', className)}>
-      <header className="flex flex-wrap items-center gap-x-2 gap-y-1 px-4 pt-4 pb-2">
-        <Icon aria-hidden="true" className="size-4 text-primary" />
-        <h2 id={id} className="font-semibold">
-          {title}
-        </h2>
-        {count > 0 ? (
-          <span className="rounded-full bg-muted px-2 text-xs font-semibold text-muted-foreground tabular-nums">
-            {count}
-            <span className="sr-only"> en total</span>
-          </span>
-        ) : null}
-        {badge}
-        {hint ? <p className="w-full text-xs text-muted-foreground">{hint}</p> : null}
-      </header>
-      <div className="flex-1 px-1 pb-1">{children}</div>
-      {count > 0 ? (
-        <footer className="border-t border-border px-4 py-2.5">
-          <Link href={more.href} className="text-sm font-medium text-primary underline-offset-4 hover:underline">
-            {more.label}
-          </Link>
-        </footer>
-      ) : null}
-    </section>
-  );
-}
-
-function Rows({ children }: { children: ReactNode }) {
-  return <ul className="grid divide-y divide-border">{children}</ul>;
 }
 
 function EmptyBlock({ title, description, children }: { title: string; description: string; children?: ReactNode }) {

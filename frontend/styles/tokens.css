@@ -16,13 +16,13 @@
 
 :root {
   /* Superficies y texto */
-  --background: #f6f9f8;
-  --foreground: #10201e;
+  --background: #f8faf9;
+  --foreground: #0d1b19;
   --surface: #ffffff;
-  --surface-foreground: #10201e;
+  --surface-foreground: #0d1b19;
   --popover: #ffffff;
-  --popover-foreground: #10201e;
-  --muted: #eef4f2;
+  --popover-foreground: #0d1b19;
+  --muted: #eef3f2;
   --muted-foreground: #536361;
 
   /* Marca y acciones */
@@ -50,22 +50,26 @@
   --warning-foreground: #ffffff;
 
   /* Bordes y foco */
-  --border: #dfe7e4;
+  --border: #e2e9e7;
   --input: #6f807d;
   --ring: #0a7468;
 
-  /* Menú lateral del panel: mismo fondo que la página (sin "mundo aparte"), ítem activo con el tinte de marca. */
-  --sidebar: #f6f9f8;
-  --sidebar-foreground: #10201e;
+  /* Menú lateral: riel apenas más oscuro que la página; el ítem activo "sube" como una ficha blanca. */
+  --sidebar: #eef3f2;
+  --sidebar-foreground: #0d1b19;
   --sidebar-primary: #0a7468;
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #d8f1ec;
+  --sidebar-accent: #ffffff;
   --sidebar-accent-foreground: #075049;
-  --sidebar-border: #dfe7e4;
+  --sidebar-border: #dfe7e5;
   --sidebar-ring: #0a7468;
 
   /* Geometría */
-  --radius: 0.625rem;
+  --radius: 0.75rem;
+
+  /* Elevación: las tarjetas apenas se despegan del fondo; lo flotante, más. */
+  --shadow-card: 0 1px 2px rgb(13 27 25 / 0.05), 0 2px 8px -4px rgb(13 27 25 / 0.06);
+  --shadow-raised: 0 12px 28px -14px rgb(13 27 25 / 0.22);
 
   /* Tipografía: Plus Jakarta Sans (next/font, servida por la propia app) con respaldo del sistema. */
   --font-sans: var(--font-jakarta), system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
@@ -106,12 +110,15 @@
   --input: #6f817e;
   --ring: #5fd8c7;
 
-  --sidebar: #0c1615;
+  --sidebar: #09100f;
   --sidebar-foreground: #eef5f3;
   --sidebar-primary: #5fd8c7;
   --sidebar-primary-foreground: #04211d;
-  --sidebar-accent: #14302c;
+  --sidebar-accent: #172725;
   --sidebar-accent-foreground: #9ff0e4;
   --sidebar-border: #243533;
   --sidebar-ring: #5fd8c7;
+
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.35);
+  --shadow-raised: 0 12px 28px -14px rgb(0 0 0 / 0.7);
 }

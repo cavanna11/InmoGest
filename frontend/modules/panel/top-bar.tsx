@@ -90,11 +90,11 @@ export function GlobalSearch({ isOwner, canWrite }: { isOwner: boolean; canWrite
         type="button"
         variant="outline"
         onClick={() => setOpen(true)}
-        className="h-9 justify-start gap-2 px-2.5 text-muted-foreground sm:w-full sm:max-w-sm sm:px-3"
+        className="h-9 justify-start gap-2 px-2.5 text-muted-foreground sm:w-full sm:max-w-sm sm:min-w-0 sm:shrink sm:px-3"
       >
         <Search aria-hidden="true" />
         {/* El texto visible es también el nombre accesible (en el celular queda solo para lectores). */}
-        <span className="sr-only truncate sm:not-sr-only">Buscar propiedad o contacto…</span>
+        <span className="sr-only sm:not-sr-only sm:truncate">Buscar propiedad o contacto…</span>
         <Kbd className="ml-auto hidden md:inline-flex">Ctrl+K</Kbd>
       </Button>
       <CommandDialog

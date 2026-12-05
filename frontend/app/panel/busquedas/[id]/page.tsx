@@ -1,5 +1,5 @@
-import { formatDateTime } from '@inmogest/shared';
-import { Building2 } from 'lucide-react';
+import { formatDateTime, formatPhone } from '@inmogest/shared';
+import { Phone } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -12,12 +12,11 @@ import { Alert, Badge, Card, CardTitle } from '@/components/ui/surfaces.tsx';
 import { requireActiveOrganization } from '@/lib/tenant.ts';
 import { getActiveMembers } from '@/modules/contacts/queries.ts';
 import { getOrganizationDetails } from '@/modules/organization/queries.ts';
-import { priceLabel } from '@/modules/properties/format.ts';
-import { publicImageUrl } from '@/modules/properties/images.ts';
-import { STATUS_LABELS, STATUS_TONES } from '@/modules/properties/labels.ts';
 import { moveStageAction, setMatchStatusAction } from '@/modules/searches/actions.ts';
 import { SearchForm } from '@/modules/searches/components.tsx';
-import { budgetLabel, matchReason } from '@/modules/searches/format.ts';
+import { budgetLabel } from '@/modules/searches/format.ts';
+import { MatchCard } from '@/modules/searches/match-card.tsx';
+import { StartConversationButton } from '@/modules/whatsapp/components.tsx';
 import { SendMatchButton } from '@/modules/whatsapp/send-match.tsx';
 import { getSearch, getSearchMatches, getStageHistory, getStages } from '@/modules/searches/queries.ts';
 import { PageSkeleton } from '@/components/ui/page-skeleton.tsx';
@@ -58,6 +57,9 @@ async function Search({ params }: { params: Promise<{ id: string }> }) {
   const canWrite = organization.canWrite;
   const active = matches.filter((match) => !match.stale && match.status !== 'dismissed');
   const archived = matches.filter((match) => match.stale || match.status === 'dismissed');
+  const contactName = search.contacts?.full_name ?? 'este cliente';
+  const phone = search.contacts?.contact_phones[0]?.phone_e164 ?? null;
+  const reachable = !search.contacts?.do_not_contact;
 
   return (
     <>
@@ -74,77 +76,67 @@ async function Search({ params }: { params: Promise<{ id: string }> }) {
       {!canWrite ? <Alert variant="warning">La cuenta está en solo lectura: podés consultar, pero no modificar.</Alert> : null}
       {stage && stage.kind !== 'open' ? <Alert>Esta búsqueda está cerrada: no genera coincidencias nuevas. Las anteriores se conservan.</Alert> : null}
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-        <div className="grid content-start gap-6">
-          <Card>
-            <CardTitle>Coincidencias</CardTitle>
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        <div className="grid min-w-0 grid-cols-1 content-start gap-6">
+          <section aria-labelledby="coincidencias" className="grid grid-cols-1 gap-3">
+            <header className="flex flex-wrap items-baseline justify-between gap-2">
+              <h2 id="coincidencias" className="text-lg font-semibold tracking-tight">
+                Coincidencias
+                {active.length > 0 ? <span className="ml-2 text-sm font-medium text-muted-foreground tabular-nums">{active.length}</span> : null}
+              </h2>
+              {active.length > 0 ? <p className="text-xs text-muted-foreground">El porcentaje mide cuántos deseables cumple cada propiedad.</p> : null}
+            </header>
             {active.length === 0 ? (
-              <p className="mt-1 text-sm text-muted-foreground">Todavía no hay propiedades que cumplan. Cuando entre una, te avisamos.</p>
+              <Card>
+                <p className="text-sm text-muted-foreground">Todavía no hay propiedades que cumplan. Cuando entre una, te avisamos.</p>
+              </Card>
             ) : (
-              <ul className="mt-4 grid gap-3">
+              <ul className="grid grid-cols-1 gap-3">
                 {active.map((match) => {
                   const property = match.properties;
                   if (!property) return null;
-                  const cover = [...property.property_images].sort((a, b) => a.position - b.position)[0]?.storage_path;
+                  const sendable = canWrite && reachable && match.status !== 'sent' && (property.status === 'available' || property.status === 'reserved');
                   return (
-                    <li key={match.id} className="grid gap-3 rounded-lg border border-border p-3 sm:grid-cols-[6rem_minmax(0,1fr)]">
-                      <div className="flex aspect-[4/3] items-center justify-center overflow-hidden rounded-md bg-primary-soft text-primary-soft-foreground sm:aspect-square">
-                        {cover ? (
-                          // eslint-disable-next-line @next/next/no-img-element -- fotos de Storage, sin optimizador configurado
-                          <img src={publicImageUrl(cover)} alt="" className="size-full object-cover" loading="lazy" />
-                        ) : (
-                          <Building2 aria-hidden="true" className="size-6 opacity-60" />
-                        )}
-                      </div>
-                      <div className="min-w-0">
-                        <div className="flex flex-wrap items-start justify-between gap-2">
-                          <Link href={`/panel/propiedades/${property.id}`} className="font-semibold hover:text-primary">
-                            {property.title}
-                          </Link>
-                          <span className="rounded-full bg-highlight px-2.5 py-0.5 text-sm font-bold text-highlight-foreground">{match.score} %</span>
-                        </div>
-                        <p className="mt-0.5 text-sm text-muted-foreground">
-                          {property.code} · {priceLabel(property.price, property.currency)}
-                          {[property.neighborhood, property.city].filter(Boolean).length > 0 ? ` · ${[property.neighborhood, property.city].filter(Boolean).join(', ')}` : ''}
-                        </p>
-                        <p className="mt-1 text-sm">{matchReason(match)}.</p>
-                        <div className="mt-2 flex flex-wrap items-center gap-2">
-                          {match.over_budget ? <Badge variant="warning">Superior al presupuesto</Badge> : null}
-                          <Badge variant={STATUS_TONES[property.status]}>{STATUS_LABELS[property.status]}</Badge>
-                          {match.status === 'new' ? <Badge variant="success">Nueva</Badge> : null}
-                          {match.status === 'sent' ? <Badge variant="brand">Enviada</Badge> : null}
-                          {canWrite ? (
-                            <span className="ml-auto flex flex-wrap items-center gap-1">
-                              {match.status !== 'sent' && (property.status === 'available' || property.status === 'reserved') ? (
-                                <SendMatchButton contactId={search.contact_id} propertyId={property.id} contactName={search.contacts?.full_name ?? 'este cliente'} label="Enviar por WhatsApp" />
+                    <li key={match.id}>
+                      <MatchCard
+                        search={search}
+                        match={match}
+                        property={property}
+                        actions={
+                          canWrite ? (
+                            <>
+                              {sendable ? (
+                                <SendMatchButton contactId={search.contact_id} propertyId={property.id} contactName={contactName} label="Enviar ficha por WhatsApp" />
                               ) : null}
-                              {[
-                                match.status === 'new' ? { value: 'seen', label: 'Marcar vista' } : null,
-                                match.status !== 'sent' ? { value: 'sent', label: 'Marcar enviada' } : null,
-                                { value: 'dismissed', label: 'Descartar' },
-                              ]
-                                .filter((option) => option !== null)
-                                .map((option) => (
-                                  <form key={option.value} action={setMatchStatusAction}>
-                                    <input type="hidden" name="matchId" value={match.id} />
-                                    <input type="hidden" name="searchId" value={search.id} />
-                                    <input type="hidden" name="status" value={option.value} />
-                                    <Button type="submit" variant="ghost" size="sm">
-                                      {option.label}
-                                    </Button>
-                                  </form>
-                                ))}
-                            </span>
-                          ) : null}
-                        </div>
-                      </div>
+                              <span className="ml-auto flex flex-wrap items-center gap-1">
+                                {[
+                                  match.status === 'new' ? { value: 'seen', label: 'Marcar vista' } : null,
+                                  match.status !== 'sent' ? { value: 'sent', label: 'Marcar enviada' } : null,
+                                  { value: 'dismissed', label: 'Descartar' },
+                                ]
+                                  .filter((option) => option !== null)
+                                  .map((option) => (
+                                    <form key={option.value} action={setMatchStatusAction}>
+                                      <input type="hidden" name="matchId" value={match.id} />
+                                      <input type="hidden" name="searchId" value={search.id} />
+                                      <input type="hidden" name="status" value={option.value} />
+                                      <Button type="submit" variant="ghost" size="sm">
+                                        {option.label}
+                                      </Button>
+                                    </form>
+                                  ))}
+                              </span>
+                            </>
+                          ) : null
+                        }
+                      />
                     </li>
                   );
                 })}
               </ul>
             )}
             {archived.length > 0 ? (
-              <details className="mt-4 text-sm">
+              <details className="text-sm">
                 <summary className="cursor-pointer text-muted-foreground">Historial: {archived.length} que ya no aplican o se descartaron</summary>
                 <ul className="mt-2 grid gap-1">
                   {archived.map((match) => (
@@ -167,7 +159,7 @@ async function Search({ params }: { params: Promise<{ id: string }> }) {
                 </ul>
               </details>
             ) : null}
-          </Card>
+          </section>
 
           <Card>
             <CardTitle>Criterios</CardTitle>
@@ -202,7 +194,36 @@ async function Search({ params }: { params: Promise<{ id: string }> }) {
           </Card>
         </div>
 
-        <div className="grid content-start gap-6">
+        <div className="grid min-w-0 grid-cols-1 content-start gap-6 max-lg:order-first">
+          <Card>
+            <CardTitle>Cliente interesado</CardTitle>
+            <p className="mt-3">
+              <Link href={`/panel/contactos/${search.contact_id}`} className="font-semibold hover:text-primary hover:underline">
+                {contactName}
+              </Link>
+              {phone ? <span className="block text-sm text-muted-foreground tabular-nums">{formatPhone(phone)}</span> : null}
+            </p>
+            <dl className="mt-3 grid gap-0.5 text-sm">
+              <dt className="text-muted-foreground">Agente a cargo</dt>
+              <dd className="font-medium">{search.assigned_user_id ? (names.get(search.assigned_user_id) ?? 'Ex miembro del equipo') : 'Sin asignar'}</dd>
+            </dl>
+            {!reachable ? (
+              <p className="mt-3">
+                <Badge variant="destructive">No contactar</Badge>
+              </p>
+            ) : phone ? (
+              <div className="mt-4 flex flex-wrap items-start gap-2">
+                {canWrite ? <StartConversationButton contactId={search.contact_id} /> : null}
+                <Button asChild variant="outline" size="sm">
+                  <a href={`tel:${phone}`}>
+                    <Phone aria-hidden="true" />
+                    Llamar
+                  </a>
+                </Button>
+              </div>
+            ) : null}
+          </Card>
+
           <Card>
             <CardTitle>Etapa del embudo</CardTitle>
             {canWrite ? (

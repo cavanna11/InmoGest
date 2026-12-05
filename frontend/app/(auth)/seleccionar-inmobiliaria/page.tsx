@@ -13,7 +13,7 @@ export const metadata: Metadata = { title: 'Elegir inmobiliaria' };
 export default function SelectOrganizationPage() {
   return (
     <Card>
-      <CardTitle>¿En qué inmobiliaria vas a trabajar?</CardTitle>
+      <CardTitle as="h1">¿En qué inmobiliaria vas a trabajar?</CardTitle>
       <CardDescription>Podés cambiarla cuando quieras desde el panel.</CardDescription>
       <div className="mt-6">
         <Suspense fallback={<p className="text-sm text-muted-foreground">Cargando…</p>}>

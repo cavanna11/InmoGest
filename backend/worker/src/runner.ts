@@ -53,6 +53,7 @@ async function runHandler(job: ClaimedJob, handlers: JobHandlers, logger: Logger
     jobId: job.id,
     organizationId: job.organization_id,
     attempt: job.attempts,
+    maxAttempts: job.max_attempts,
     logger,
   };
   try {

@@ -19,11 +19,43 @@ Toda la identidad visual vive en **un solo archivo**: `frontend/styles/tokens.cs
 | Tintes | `primary-soft`, `highlight-soft` (+ `-foreground`) | Fondos de íconos de sección, etiquetas ("Próximamente", tipos de contacto), hover del menú y avisos de la prueba |
 | Estados | `destructive`, `success`, `warning` (+ `-foreground`) | Errores y acciones destructivas, confirmaciones, advertencias |
 | Bordes y foco | `border`, `input`, `ring` | Separadores decorativos, borde de campos, anillo de foco |
-| Menú lateral | `sidebar` (+ `-foreground`, `-primary`, `-accent`, `-border`, `-ring`) | Menú del panel (shadcn `Sidebar`): mismo fondo que la página, ítem activo con el tinte de marca |
+| Menú lateral | `sidebar` (+ `-foreground`, `-primary`, `-accent`, `-border`, `-ring`) | Menú del panel (shadcn `Sidebar`): fondo apenas más oscuro que la página, ítem activo como pastilla de superficie con sombra e ícono de marca |
 | Geometría | `radius` (→ `rounded-sm/md/lg/xl`) | Radios derivados de un solo valor |
+| Profundidad | `shadow-card`, `shadow-raised` | Tarjetas y botones en reposo; elementos que flotan |
 | Tipografía | `font-sans`, `font-mono` | Plus Jakarta Sans (next/font) con respaldo del sistema |
 
 Tema **claro por defecto** y oscuro con los mismos nombres; los valores van en hex. El modo lo elige cada persona con el selector (claro, oscuro o según el sistema, `components/theme.tsx`): se guarda en el navegador y un script en el `<head>` lo aplica como `data-theme` en `<html>` antes de pintar (sin parpadeo).
+
+## Criterios
+
+- **Lo que pide acción se ve primero.** El color de estado se reserva para lo que requiere atención.
+- **Solo datos reales.** Ningún indicador se calcula sobre datos inventados; un estado vacío se muestra como vacío.
+- **Una sola pieza por patrón.** Antes de crear un componente, revisar `components/ui/`.
+- **Celular primero.** Cada pantalla se diseña a 360 px y se amplía.
+
+## Celular primero (`styles/mobile.css`)
+
+Reglas generales, para no depender de cada componente:
+
+- Toda grilla sin columnas declaradas usa una columna que puede achicarse.
+- Con puntero táctil, botones, campos, pestañas y disparadores de menú miden al menos 44 px. Un control propio que no use esos componentes se marca con `data-touch`. Un disparador de Radix reemplaza el `data-slot` del botón: si aparece uno nuevo, agregarlo a la regla.
+- Por debajo de 768 px los campos usan letra de 16 px (evita el zoom de iOS).
+- Una tabla al lado del menú se muestra desde `lg`; antes, tarjetas.
+
+## Claro y oscuro
+
+- Todas las pantallas tienen cómo cambiar el modo: `ThemeButton` (un botón sol/luna) en la barra del panel, el acceso en el celular, la ficha pública y la página 404; `ThemeToggle` (claro, oscuro, sistema) en el menú de la cuenta, el acceso en la compu, el súper panel y la landing (en el celular, en el pie).
+- El color de la barra del navegador acompaña el modo (`lib/theme-colors.ts`, verificado contra los tokens por test).
+
+## Piezas de composición
+
+| Componente | Uso |
+|---|---|
+| `components/ui/panel.tsx` (`Panel`, `PanelRows`, `panelRowLink`) | Bloque con título, contador, acción y filas |
+| `components/ui/stat.tsx` (`StatStrip`) | Tira de indicadores reales con enlace; resalta los que piden atención |
+| `components/ui/score-ring.tsx` (`ScoreRing`) | Porcentaje de coincidencia |
+| `modules/searches/match-card.tsx` (`MatchCard`) | Coincidencia explicada: obligatorios, deseables que cumple y que faltan, diferencia de presupuesto y acciones |
+| `components/error-state.tsx` | Contenido de las pantallas de error (`error.tsx`, `global-error.tsx`) |
 
 ## Accesibilidad
 
@@ -31,7 +63,8 @@ Tema **claro por defecto** y oscuro con los mismos nombres; los valores van en h
 - Foco visible en todo elemento enfocable (`:focus-visible` con `--ring`).
 - `prefers-reduced-motion` desactiva animaciones y transiciones.
 - Componentes de shadcn/ui sobre Radix: teclado, roles ARIA y manejo de foco incluidos.
-- Pantallas usables a 360 px sin desplazamiento horizontal (verificado en E2E).
+- Pantallas usables a 360 px sin desplazamiento horizontal (el tablero de Oportunidades se desliza a propósito).
+- Las pantallas de acceso tienen su título como `h1` (`<CardTitle as="h1">`).
 
 ## Componentes
 
@@ -57,7 +90,7 @@ Al agregar con el CLI (`npx shadcn@latest add <componente> -c frontend`):
   - Barra inferior con Inicio, WhatsApp, Propiedades y Contactos; "Más" abre el menú completo.
   - El contenido deja lugar abajo (`pb-24`).
 - **"Ver cómo funciona":** `PageHeader` muestra los ejemplos de `modules/panel/guides.ts` según la sección. En la compu es un `Dialog`; en el celular, un `Drawer`. Las guías describen solo lo que el sistema hace hoy.
-- **Hoy** (`app/panel/page.tsx`, consultas en `modules/panel/today-queries.ts`): bloques de lo que necesita atención en el día, cada uno con su estado vacío y una acción sugerida.
+- **Hoy** (`app/panel/page.tsx`, consultas en `modules/panel/today-queries.ts`): centro de operaciones. Arriba, una tira de ocho indicadores reales; abajo, bloques de lo que necesita atención, cada uno con su estado vacío y una acción sugerida, más las coincidencias nuevas y la actividad del equipo.
   - Sin responder: WhatsApp con mensajes sin leer.
   - Visitas de hoy, de todo el equipo.
   - Para retomar: búsqueda en etapa abierta, sin actividad ni mensajes hace más de 15 días.
@@ -65,6 +98,7 @@ Al agregar con el CLI (`npx shadcn@latest add <componente> -c frontend`):
   - Sin publicar en Mercado Libre: propiedades disponibles sin link de Mercado Libre.
 - **Propiedades:**
   - **Lista:** búsqueda y filtros que se aplican solos y quedan en la URL, orden, vistas guardadas en el navegador (`modules/panel/saved-views.tsx`) y un menú de acciones en cada tarjeta. El cambio de estado se puede deshacer.
+  - **Tarjeta:** foto (o "Sin fotos"), precio destacado, ambientes, dormitorios, baños y superficie, y el código al pie.
   - **Alta en 3 pasos:** datos básicos en `/nueva`; fotos y dónde publicarla en la ficha (`?paso=fotos` y `?paso=publicar`).
   - **Ficha con pestañas** (`?tab=`): Resumen, Datos, Publicación e Historial.
   - **Celular:** barra fija con Enviar, Visita y Publicar.
@@ -77,7 +111,7 @@ Al agregar con el CLI (`npx shadcn@latest add <componente> -c frontend`):
 - **Contactos:**
   - **Lista:** tabla en la compu y tarjetas en el celular, con los controles genéricos de listado (`modules/panel/list-controls.tsx`). Cada fila tiene WhatsApp, llamar y un menú (agendar visita, cargar qué busca).
   - **Vista "Para retomar"** (`?vista=retomar`): misma regla que el bloque de Hoy.
-  - **Ficha:** acciones arriba, teléfonos que se tocan para llamar y emails para escribir. Quitar un teléfono o un email se puede deshacer. En el celular, barra fija con Llamar y Agendar visita.
+  - **Ficha:** "Resumen de la relación" (agente, búsquedas, próxima visita) y el historial antes que los datos; acciones arriba, teléfonos que se tocan para llamar y emails para escribir. Quitar un teléfono o un email se puede deshacer. En el celular, barra fija con Llamar y Agendar visita.
   - **Formularios:** validación en el campo (`hooks/use-field-validation.ts`, compartido con Propiedades). Los datos son del cliente, así que no se autocompletan con los propios.
 - **Oportunidades** (`modules/searches/pipeline-board.tsx`): tablero por etapas. Cada tarjeta se mueve con "Mover a…" o con las flechas a la etapa vecina, al instante (`useOptimistic`), sin recargar y con "Deshacer". En el celular las columnas se deslizan de costado, una por pantalla. Arrastrar no está (necesitaría `@dnd-kit`).
 - **Agenda:**
@@ -92,6 +126,8 @@ Al agregar con el CLI (`npx shadcn@latest add <componente> -c frontend`):
 - **Carga:** `PageSkeleton` (`components/ui/page-skeleton.tsx`) con la forma del contenido, en lugar de un "Cargando…" suelto.
 
 ## Pendiente
+
+La bandeja de WhatsApp tiene un rediseño aparte en curso.
 
 Paleta, tipografía e iconografía definitivas (`docs/BRAND.md`); escala tipográfica y espaciado propios si la marca los requiere.
 

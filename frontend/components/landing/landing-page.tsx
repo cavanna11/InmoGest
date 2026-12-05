@@ -152,7 +152,7 @@ function Header() {
             ))}
           </ul>
         </nav>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5 sm:gap-2">
           <ThemeToggle className="hidden sm:inline-flex" />
           {landingLinks.platform ? (
             <ButtonLink href={landingLinks.platform} variant="outline" size="sm">
@@ -489,6 +489,8 @@ function Footer() {
           <Logo />
           <p className="mt-3 max-w-sm">Gestión inmobiliaria inteligente. Todo tu negocio inmobiliario, en un solo lugar.</p>
           <p className="mt-4 text-xs">InmoPanel es un producto de SEISE.</p>
+          {/* En el celular el selector va acá: en el encabezado no entra junto a los botones. */}
+          <ThemeToggle className="mt-4 sm:hidden" />
         </div>
         <nav aria-label="Pie de página">
           <ul className="grid gap-2 sm:grid-cols-2">

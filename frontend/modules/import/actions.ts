@@ -2,6 +2,7 @@
 
 import { slugify, translateDbError } from '@inmogest/shared';
 import { revalidatePath } from 'next/cache';
+import { fetchAll, FetchAllError } from '@/lib/fetch-all.ts';
 import { createClient } from '@/lib/supabase/server.ts';
 import { resolveActiveOrganization } from '@/lib/tenant.ts';
 import { validateFile, type ImportKind } from './rows.ts';
@@ -44,6 +45,16 @@ async function inBatches<T>(items: T[], run: (item: T) => Promise<void>) {
 }
 
 export async function previewImportAction(kind: ImportKind, text: string): Promise<PreviewResult> {
+  try {
+    return await preview(kind, text);
+  } catch (error) {
+    if (!(error instanceof FetchAllError)) throw error;
+    console.error('Importación: no se pudo revisar duplicados', error.message);
+    return { ok: false, error: 'No pudimos revisar los datos que ya tenés cargados. Probá de nuevo en un momento.' };
+  }
+}
+
+async function preview(kind: ImportKind, text: string): Promise<PreviewResult> {
   const { organization, error } = await ownerContext();
   if (!organization) return { ok: false, error: error ?? 'Sin permiso.' };
   const supabase = await createClient();
@@ -53,10 +64,10 @@ export async function previewImportAction(kind: ImportKind, text: string): Promi
     const problem = fileProblem(result, text);
     if (problem) return { ok: false, error: problem };
     const [phones, emails] = await Promise.all([
-      supabase.from('contact_phones').select('phone_e164').eq('organization_id', organization.id),
-      supabase.from('contact_emails').select('email').eq('organization_id', organization.id),
+      fetchAll((from, to) => supabase.from('contact_phones').select('phone_e164').eq('organization_id', organization.id).order('id').range(from, to)),
+      fetchAll((from, to) => supabase.from('contact_emails').select('email').eq('organization_id', organization.id).order('id').range(from, to)),
     ]);
-    const existing = new Set([...(phones.data ?? []).map((row) => row.phone_e164), ...(emails.data ?? []).map((row) => String(row.email).toLowerCase())]);
+    const existing = new Set([...phones.map((row) => row.phone_e164), ...emails.map((row) => String(row.email).toLowerCase())]);
     const valid: Array<{ line: number; label: string }> = [];
     const invalid: RowIssue[] = [];
     for (const row of result.rows) {
@@ -74,9 +85,11 @@ export async function previewImportAction(kind: ImportKind, text: string): Promi
   const result = validateFile('propiedades', text);
   const problem = fileProblem(result, text);
   if (problem) return { ok: false, error: problem };
-  const { data: addresses } = await supabase.from('properties').select('address').eq('organization_id', organization.id).is('merged_into_id', null).neq('address', '');
+  const addresses = await fetchAll((from, to) =>
+    supabase.from('properties').select('address').eq('organization_id', organization.id).is('merged_into_id', null).neq('address', '').order('id').range(from, to),
+  );
   const normalize = (value: string) => value.trim().replace(/\s+/g, ' ').toLowerCase();
-  const known = new Set((addresses ?? []).map((row) => normalize(row.address)));
+  const known = new Set(addresses.map((row) => normalize(row.address)));
   const valid: Array<{ line: number; label: string; warning?: string }> = [];
   const invalid: RowIssue[] = [];
   for (const row of result.rows) {

@@ -39,6 +39,7 @@ export function FlowPlayer({ description, children }: { description: string; chi
         <span aria-hidden="true">·</span>
         <button
           type="button"
+          data-touch
           onClick={() => setRun((n) => n + 1)}
           disabled={run === 0}
           className="inline-flex min-h-6 items-center rounded-md font-semibold text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-50"

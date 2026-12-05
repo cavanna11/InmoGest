@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: 'Recuperar contraseña' };
 export default function RequestResetPage() {
   return (
     <Card>
-      <CardTitle>Recuperá tu contraseña</CardTitle>
+      <CardTitle as="h1">Recuperá tu contraseña</CardTitle>
       <CardDescription>Te enviamos un enlace para elegir una contraseña nueva.</CardDescription>
       <div className="mt-6 grid gap-4">
         <RequestResetForm />

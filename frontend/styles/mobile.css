@@ -1,0 +1,56 @@
+/*
+ * Base "celular primero" (docs/DESIGN-SYSTEM.md). Reglas que valen para todas las pantallas, para no
+ * depender de que cada componente se acuerde. Se importa en app/layout.tsx, después de globals.css.
+ */
+
+@layer base {
+  /* Una grilla sin columnas declaradas usa una sola que puede achicarse: sin esto, un texto largo sin
+     cortes ensancha la columna y la pantalla se desliza de costado. Cualquier grid-cols-* la reemplaza. */
+  :where(.grid) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Con el dedo, todo lo que se toca mide al menos 44 px. Va sin capa a propósito: tiene que ganarle a
+   las alturas compactas pensadas para el mouse (h-9, size-8…). */
+@media (pointer: coarse) {
+  [data-slot='button']:not([class*='size-6']),
+  /* Un disparador de menú o panel reemplaza el data-slot del botón que envuelve. */
+  [data-slot='sidebar-trigger'],
+  [data-slot='dropdown-menu-trigger'],
+  [data-slot='popover-trigger'],
+  [data-slot='dialog-trigger'],
+  [data-slot='sheet-trigger'],
+  [data-slot='alert-dialog-trigger'],
+  [data-slot='collapsible-trigger'],
+  [data-sidebar='menu-button'],
+  button[data-sidebar='group-label'],
+  [data-slot='input'],
+  [data-slot='select'],
+  [data-slot='select-trigger'],
+  [data-slot='tabs-trigger'],
+  [data-slot='toggle-group-item'],
+  [data-touch] {
+    min-height: 2.75rem;
+  }
+
+  [data-slot='button'][class*='size-']:not([class*='size-6']),
+  [data-slot='sidebar-trigger'],
+  [data-slot='dropdown-menu-trigger'][class*='size-'],
+  [data-touch] {
+    min-width: 2.75rem;
+  }
+
+  [data-slot='tabs-list'] {
+    height: auto;
+  }
+}
+
+/* iOS agranda la pantalla al enfocar un campo con letra menor a 16 px. */
+@media (max-width: 47.99rem) {
+  input:not([type='checkbox'], [type='radio']),
+  select,
+  textarea {
+    font-size: 1rem;
+  }
+}

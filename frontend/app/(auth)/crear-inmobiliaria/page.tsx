@@ -13,7 +13,7 @@ export const metadata: Metadata = { title: 'Crear inmobiliaria' };
 export default function CreateOrganizationPage() {
   return (
     <Card>
-      <CardTitle>Creá tu inmobiliaria</CardTitle>
+      <CardTitle as="h1">Creá tu inmobiliaria</CardTitle>
       <CardDescription>Arranca la prueba gratis de 14 días. Después podés completar los datos y sumar a tu equipo.</CardDescription>
       <div className="mt-6">
         <Suspense fallback={<p className="text-sm text-muted-foreground">Cargando…</p>}>

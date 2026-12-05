@@ -6,7 +6,7 @@ describe('safeNext', () => {
     expect(safeNext(value)).toBe(value);
   });
 
-  it.each(['https://evil.test', '//evil.test', '/\\evil.test', 'panel', '', null, undefined, '/a\nb', `/${'a'.repeat(600)}`])(
+  it.each(['https://evil.test', '//evil.test', '/\\evil.test', 'panel', '', null, undefined, '/a\nb', '/\t/evil.test', '/\t\t//evil.test', '/ruta\u0000', `/${'a'.repeat(600)}`])(
     'rechaza %j y usa el destino por defecto',
     (value) => {
       expect(safeNext(value)).toBe('/panel');

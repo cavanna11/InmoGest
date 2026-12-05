@@ -4,6 +4,7 @@ import type { Metadata } from 'next';
 import { notFound, redirect } from 'next/navigation';
 import { cache, Suspense } from 'react';
 import { Logo } from '@/components/brand/logo.tsx';
+import { ThemeButton } from '@/components/theme.tsx';
 import { createClient } from '@/lib/supabase/server.ts';
 import { areaLabel, priceLabel } from '@/modules/properties/format.ts';
 import { publicImageUrl } from '@/modules/properties/images.ts';
@@ -93,6 +94,7 @@ async function PublicProperty({ params }: { params: Params }) {
               Ver más propiedades <ExternalLink aria-hidden="true" className="size-3.5" />
             </a>
           ) : null}
+          <ThemeButton className={data.organization_website ? undefined : 'ml-auto'} />
         </div>
       </header>
 

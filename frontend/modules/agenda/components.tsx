@@ -16,7 +16,9 @@ import { useFieldValidation } from '@/hooks/use-field-validation.ts';
 import { useIsMobile } from '@/hooks/use-mobile.ts';
 import { formValues, idle } from '@/lib/action.ts';
 import { createAppointmentAction, createTaskAction, rescheduleAppointmentAction, setAppointmentStatusAction, setTaskStatusAction } from './actions.ts';
+import { contactOption, propertyOption } from './options.ts';
 import { appointmentSchema, taskSchema } from './schemas.ts';
+import { searchAgendaOptionsAction } from './search-actions.ts';
 
 export type AgendaOptions = {
   contacts: Array<{ id: string; full_name: string }>;
@@ -76,6 +78,8 @@ function AgentField({ id, options }: { id: string; options: AgendaOptions }) {
   );
 }
 
+const searchContacts = (q: string) => searchAgendaOptionsAction('contacts', q);
+const searchProperties = (q: string) => searchAgendaOptionsAction('properties', q);
 const parseAppointment = (form: FormData) => appointmentSchema.safeParse(formValues(form));
 const parseTask = (form: FormData) => taskSchema.safeParse(formValues(form));
 
@@ -102,7 +106,8 @@ function AppointmentForm({ options, onDone }: { options: AgendaOptions; onDone: 
           <SearchSelect
             id="contactId"
             name="contactId"
-            options={options.contacts.map((contact) => ({ value: contact.id, label: contact.full_name }))}
+            options={options.contacts.map(contactOption)}
+            search={searchContacts}
             defaultValue={options.defaultContactId}
             placeholder="Elegí un contacto"
             searchPlaceholder="Buscá por nombre…"
@@ -116,7 +121,8 @@ function AppointmentForm({ options, onDone }: { options: AgendaOptions; onDone: 
           <SearchSelect
             id="propertyId"
             name="propertyId"
-            options={options.properties.map((property) => ({ value: property.id, label: `${property.code ? `${property.code} · ` : ''}${property.title}` }))}
+            options={options.properties.map(propertyOption)}
+            search={searchProperties}
             defaultValue={options.defaultPropertyId}
             placeholder="Elegí una propiedad"
             searchPlaceholder="Buscá por título o código…"
@@ -189,7 +195,8 @@ function TaskForm({ options, onDone }: { options: AgendaOptions; onDone: () => v
           <SearchSelect
             id="contactId"
             name="contactId"
-            options={options.contacts.map((contact) => ({ value: contact.id, label: contact.full_name }))}
+            options={options.contacts.map(contactOption)}
+            search={searchContacts}
             defaultValue={options.defaultContactId}
             placeholder="Ninguno"
             searchPlaceholder="Buscá por nombre…"
@@ -201,7 +208,8 @@ function TaskForm({ options, onDone }: { options: AgendaOptions; onDone: () => v
           <SearchSelect
             id="propertyId"
             name="propertyId"
-            options={options.properties.map((property) => ({ value: property.id, label: `${property.code ? `${property.code} · ` : ''}${property.title}` }))}
+            options={options.properties.map(propertyOption)}
+            search={searchProperties}
             defaultValue={options.defaultPropertyId}
             placeholder="Ninguna"
             searchPlaceholder="Buscá por título o código…"

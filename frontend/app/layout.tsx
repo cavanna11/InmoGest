@@ -1,9 +1,12 @@
 import type { Metadata, Viewport } from 'next';
 import { Plus_Jakarta_Sans } from 'next/font/google';
 import { themeScript } from '@/components/theme.tsx';
+import { THEME_COLORS } from '@/lib/theme-colors.ts';
 import { brand } from '@/lib/brand.ts';
 import { isIndexable, siteUrl } from '@/lib/site.ts';
 import './globals.css';
+// Después de globals.css: reglas base para celular.
+import '../styles/mobile.css';
 
 // Tipografía de la marca: se descarga en el build y la sirve la propia app (sin pedidos a Google
 // desde el navegador). La usa --font-sans en styles/tokens.css.
@@ -40,7 +43,7 @@ export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
   // Claro por defecto (el modo oscuro es una elección del usuario, components/theme.tsx).
-  themeColor: '#f6f9f8',
+  themeColor: THEME_COLORS.light,
 };
 
 export default function RootLayout({ children }: LayoutProps<'/'>) {
